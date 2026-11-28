@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overhead flight settings · Sample Coffee</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">Overhead <span>Sample Coffee Marrickville</span></div>
+      <div class="header-actions">
+        <div class="release-info">
+          <div>
+            Site updated <time id="site-updated"></time>
+            <code id="site-commit"></code>
+          </div>
+          <div>Settings published <time id="settings-published"></time></div>
+        </div>
+        <button id="save-settings" class="primary" disabled>
+          Publish Changes
+        </button>
+      </div>
+    </header>
+    <div class="publication">
+      <p id="publish-status" role="status">Loading published settings…</p>
+      <button id="retry-settings" type="button" hidden>Retry</button>
+      <div id="conflict" hidden>
+        <button id="use-published" type="button">Use published settings</button>
+        <button id="keep-edits" type="button">Keep my edits</button>
+      </div>
+    </div>
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Flight settings">
+        <fieldset id="flight-controls" disabled>
+          <details class="settings-block" open>
+            <summary>Plane shadow</summary>
+            <div class="settings-content">
+              <label
+                >Overall plane size (%) <output data-output="planeSize"></output
+                ><input
+                  data-setting="planeSize"
+                  type="range"
+                  min="60"
+                  max="150" /></label
+              ><label
+                >Flight info size (% of plane)
+                <output data-output="flightInfoScale"></output
+                ><input
+                  data-setting="flightInfoScale"
+                  type="range"
+                  min="40"
+                  max="160"
+                  step="5" /></label
+              ><label
+                >Thickness <output data-output="thickness"></output
+                ><input
+                  data-setting="thickness"
+                  type="range"
+                  min="0"
+                  max="100" /></label
+              ><label
+                >Opacity <output data-output="opacity"></output
+                ><input
+                  data-setting="opacity"
+                  type="range"
+                  min="0"
+                  max="100" /></label
+              ><label
+                >Gaussian blur <output data-output="blur"></output
+                ><input
+                  data-setting="blur"
+                  type="range"
+                  min="0"
+                  max="40" /></label
+              ><label
+                >Crossing time <output data-output="duration"></output
+                ><input
+                  data-setting="duration"
+                  type="range"
+                  min="8"
+                  max="45" /></label
+              ><label
+                >Test aircraft<select id="demo-aircraft">
+                  <option value="B738">Boeing 737</option>
+                  <option value="E190">Embraer E190</option>
+                  <option value="B789">Boeing 787-9</option>
+                  <option value="A359">Airbus A350-900</option>
+                  <option value="A320">Airbus A320</option>
+                  <option value="B744">Boeing 747</option>
+                  <option value="A388">Airbus A380</option>
+                  <option value="DH8D">Dash 8</option>
+                  <option value="other">Other model</option>
+                </select></label
+              ><label id="custom-aircraft-label" hidden
+                >Aircraft type code<input
+                  id="custom-aircraft"
+                  type="text"
+                  maxlength="4"
+                  placeholder="e.g. A21N"
+                  autocapitalize="characters"
+                  spellcheck="false"
+              /></label>
+              <details>
+                <summary>Size for this model</summary>
+                <label class="switch"
+                  ><input id="plane-size-override" type="checkbox" /> Use a
+                  custom size</label
+                >
+                <label
+                  >Model size (%) <output id="silhouette-size-value"></output
+                  ><input id="silhouette-size" type="range" min="60" max="150"
+                /></label>
+              </details>
+              <div class="pair">
+                <button id="demo-in">Test inbound</button
+                ><button id="demo-out">Test outbound</button>
+              </div>
+              <button id="freeze">Freeze at centre</button>
+              <details>
+                <summary>Wall and crossing direction</summary>
+                <label
+                  >Wall bearing (°)<input
+                    data-setting="wallBearing"
+                    type="number"
+                    min="0"
+                    max="360"
+                    step="any"
+                /></label>
+                <label
+                  >Crossing direction<select data-setting="crossingDirection">
+                    <option value="flight">
+                      Arrivals right, departures left
+                    </option>
+                    <option value="heading">Match heading from the wall</option>
+                  </select></label
+                >
+                <p>
+                  Use the compass bearing you face when looking at the wall.
+                  East-northeast is 67.5°.
+                </p>
+              </details>
+            </div>
+          </details>
+          <details class="settings-block" open>
+            <summary>Live flights</summary>
+            <div class="settings-content">
+              <label class="switch"
+                ><input data-setting="live" type="checkbox" /> Enable
+                tracking</label
+              >
+              <label>Flight data source
+                <select data-setting="flightProvider">
+                  <option value="adsb.lol">adsb.lol</option>
+                  <option value="flyitalyadsb">FlyItalyADSB</option>
+                </select>
+              </label>
+              <p id="flyitaly-key-hint" hidden>
+                FlyItalyADSB requires a Worker API key.
+                <a href="https://flyitalyadsb.com/data/api/" target="_blank" rel="noopener">Get a key</a>
+              </p>
+              <button id="export-diagnostics" type="button">
+                Export flight diagnostics
+              </button>
+              <p>
+                Diagnostics are saved in this browser. Export from the display
+                device after a missed flight.
+              </p>
+              <p>Sample Coffee, 37 Sydenham Road, Marrickville.</p>
+              <details>
+                <summary>Trigger settings</summary>
+                <label
+                  >Pass within (km)<input
+                    data-setting="radius"
+                    type="number"
+                    min="0.2"
+                    max="5"
+                    step="0.1" /></label
+                ><label
+                  >Altitude limit (m)<input
+                    data-setting="altitudeMeters"
+                    type="number"
+                    min="152.4"
+                    max="4572"
+                    step="any" /></label
+                ><label
+                  >Lead time (seconds)<input
+                    data-setting="lead"
+                    type="number"
+                    min="0"
+                    max="60"
+                /></label>
+                <div class="pair">
+                  <label
+                    >Zone offset (km)<input
+                      data-setting="offsetKm"
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="0.1" /></label
+                  ><label
+                    >Offset bearing (°)<input
+                      data-setting="offsetBearing"
+                      type="number"
+                      min="0"
+                      max="360"
+                      step="any"
+                  /></label>
+                </div>
+                <p>
+                  Move the trigger zone toward the sound. North is 0°, east is
+                  90°, south is 180°, and west is 270°.
+                </p>
+              </details>
+              <p>
+                Routes are estimated. Flights without a match show their
+                callsign and aircraft details.
+              </p>
+            </div>
+          </details>
+          <details class="settings-block">
+            <summary>Display font</summary>
+            <div class="settings-content">
+              <label>Flight label font
+                <select data-setting="fontFamily">
+                  <option value="auto">Automatic · Sample: Diatype</option>
+                  <option value="diatype">Diatype Variable · Sample font</option>
+                  <option value="nunito">Nunito Sans</option>
+                  <option value="arial">Arial / Helvetica</option>
+                  <option value="georgia">Georgia</option>
+                  <option value="mono">Courier New</option>
+                </select>
+              </label>
+            </div>
+          </details>
+        </fieldset>
+      </aside>
+      <section class="preview-area">
+        <div class="preview-heading">
+          <h1>Flight preview</h1>
+          <a class="button" href="/sample" target="_blank" rel="noopener"
+            >Open projector</a
+          >
+        </div>
+        <div class="canvas-wrap">
+          <div class="stage" id="stage">
+            <div class="flyover" id="flyover" hidden></div>
+            <small class="attribution" id="attribution" hidden></small>
+          </div>
+        </div>
+        <p class="preview-note">
+          Simulated flights stay in this preview. Published settings reach the
+          projector within 30 seconds while it’s online.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="/control.js"></script>
+  </body>
+</html>

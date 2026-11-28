@@ -1,5 +1,7 @@
 # Sample flight tracker port implementation plan
 
+[Manual Cloudflare install](README.md#install-on-cloudflare)
+
 > **For the worker agent:** Use the executing-plans skill to work through the checkboxes in order. Work in this repository. Refer to the original Overhead checkout for source and tests. Make each milestone independently reviewable.
 
 **Goal:** Deliver a standalone flight tracker for Sample Coffee Marrickville. Staff can change flight display settings in a browser and publish to the café screen without an account. Sample owns hosting, and the maintainer ships code from GitHub.
@@ -89,3 +91,15 @@
 ## Definition of done
 
 The Sample repository builds and passes its flight, settings and Worker tests from a clean checkout. The editor publishes validated flight settings, the projector updates independently and recovers after loss of settings or flight service, and the two date displays reflect their respective events. The README enables a Sample admin to deploy and operate the app using one Cloudflare account. Production acceptance includes the Sample-owned deployment, two-device publish check, and on-site flight calibration.
+
+## Port verification
+
+The port uses the specified Overhead commit `ffab129`. The source build and all 60 source tests passed before extraction. In the Sample checkout, all 38 Node tests passed, the build completed, and Wrangler bundled the Worker and static assets in a deployment dry run.
+
+Local Wrangler and D1 tests verified publication across two editors, rejection of a stale draft and invalid input, and the same saved settings and timestamp after a Worker restart. Chromium verified fullscreen, the mobile editor, simulated flight isolation, automatic projector updates, provider switching, font selection, airline badge fallback, reduced motion, and outage recovery. Flight data in the browser check used fixtures. The cloud workspace could not resolve the live flight provider for a smoke test.
+
+The port adds an optional Sample-owned adsb.lol key and honors provider retry windows. At the documented anonymous quota, a screen tracking continuously at the original cadence would use its daily allocation in about 83 minutes, before route lookups. The ADSBDB fallback can be enabled after permission is confirmed. The app uses the original display font options and airline badge images, with browser fonts and airline initials as fallbacks. Aircraft notices are included. Confirm application redistribution permission before handing the code to a different owner.
+
+Production acceptance remains pending. It includes Sample-owned Cloudflare and D1 provisioning, provider access and quota, a production cache and publication check, and a real pass on the café hardware. [Operator and deployment guide](README.md)
+
+FlyItalyADSB is also selectable in the editor. It requires its own Worker secret and supplies estimated routes where available. Both providers feed the same aircraft renderer. [Provider setup](README.md#enable-live-flights)
