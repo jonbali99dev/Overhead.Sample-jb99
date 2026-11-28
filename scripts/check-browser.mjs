@@ -56,6 +56,11 @@ try {
 
   await Promise.all([editor.goto(origin + '/control'), otherEditor.goto(origin + '/control'),
     projector.goto(origin + '/sample')]);
+  await projector.evaluate(() => localStorage.setItem('overhead-sample-diagnostics', '[]'));
+  await projector.reload();
+  assert.equal(await projector.evaluate(() => typeof window.overheadDiagnostics), 'undefined');
+  assert.equal(await projector.evaluate(() => localStorage.getItem('overhead-sample-diagnostics')), null);
+  await projector.goto(origin + '/sample?diagnostics=1');
   const publish = editor.getByRole('button', { name: 'Publish Changes' });
   const otherPublish = otherEditor.getByRole('button', { name: 'Publish Changes' });
   await editor.getByText('No settings published yet').waitFor();
@@ -142,6 +147,10 @@ try {
     el.getAnimations()[0].effect.getKeyframes().map(frame => frame.transform)), ['translateX(0px)', 'translateX(0px)']);
   assert.equal(await projector.evaluate(() =>
     window.overheadDiagnostics.entries().filter(entry => entry.reason === 'displayed').length), 1);
+  assert.equal(await projector.evaluate(() => localStorage.getItem('overhead-sample-diagnostics')), null);
+  const lookupsAfterPass = routeLookups;
+  await projector.clock.runFor(31000);
+  assert.equal(routeLookups, lookupsAfterPass);
 
   await projector.unroute('**/api/settings');
   await projector.route('**/api/settings', route => { reads++; return route.continue(); });

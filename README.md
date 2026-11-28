@@ -32,7 +32,7 @@ Choose a provider in **Live flights → Flight data source**. Set its Worker sec
 | adsb.lol (default) | `npx wrangler secret put ADSB_LOL_API_KEY` | 500 anonymous requests/day per IP |
 | FlyItalyADSB | `npx wrangler secret put FLYITALYADSB_API_KEY` | Key required. Free plan currently includes 30 requests/minute and 300,000/month. |
 
-Budget up to **360 position requests per screen per hour**. adsb.lol can make separate route lookups. FlyItalyADSB includes estimated routes in its position response. Watch a real pass to calibrate timing and direction. [adsb.lol API](https://www.adsb.lol/docs/open-data/api) · [FlyItalyADSB plans and key](https://flyitalyadsb.com/data/api/)
+Budget up to **360 position requests and 120 settings reads per visible screen per hour** with tracking on. Worker observability is disabled in Wrangler. Static files are served as assets. adsb.lol can make separate route lookups. FlyItalyADSB includes estimated routes in its position response. Watch a real pass to calibrate timing and direction. [adsb.lol API](https://www.adsb.lol/docs/open-data/api) · [FlyItalyADSB plans and key](https://flyitalyadsb.com/data/api/)
 
 The optional ADSBDB standing-route fallback for adsb.lol is off by default. Enable `ADSBDB_FALLBACK=true` only with permission for the venue’s use. [ADSBDB route data terms](https://www.adsbdb.com/)
 
@@ -42,7 +42,7 @@ The optional ADSBDB standing-route fallback for adsb.lol is off by default. Enab
 - **`/sample`** is the passive 4:3 display. Open it in fullscreen or kiosk mode. It picks up settings about every 30 seconds while visible.
 - **Site updated** shows the deployed build. **Settings published** shows the last confirmed staff save. Both use Sydney time.
 
-If the projector misses a change, refresh it. For feed or timing problems, turn off tracking and publish. Use **Export flight diagnostics** in the editor on the same device and browser profile as the projector. Save `/api/settings` as JSON to keep a reference copy of known-good settings.
+If the projector misses a change, refresh it. For feed or timing problems, turn off tracking and publish. For timing calibration, open `/sample?diagnostics=1` on the projector and run `overheadDiagnostics.export()` in its browser console before leaving the page. This retains up to 200 timing events in memory. Save `/api/settings` as JSON to keep a reference copy of known-good settings.
 
 ## Later setup
 

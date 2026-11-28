@@ -1,7 +1,7 @@
 import { aircraftModelCode, cleanConfig, defaults, planeSizeFor } from './flight.js';
 import { createFlyover } from './flyover.js';
 import { deployment } from './deployment.js';
-import { loadSettings, parseRecord, readCached } from './settings-client.js';
+import { loadSettings, parseRecord } from './settings-client.js';
 
 const byId = id => document.getElementById(id);
 const flyover = createFlyover(byId('stage'));
@@ -190,15 +190,6 @@ freezeButton.addEventListener('click', () => {
   } else demo(true, true);
 });
 
-byId('export-diagnostics').addEventListener('click', () => {
-  const entries = readCached('overhead-sample-diagnostics') ?? [];
-  const url = URL.createObjectURL(new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'overhead-flight-diagnostics.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
 byId('retry-settings').addEventListener('click', initialize);
 byId('keep-edits').addEventListener('click', () => resolveConflict(true));
 byId('use-published').addEventListener('click', () => resolveConflict(false));

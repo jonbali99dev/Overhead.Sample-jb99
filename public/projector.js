@@ -83,6 +83,7 @@ async function pollFlightFeed() {
     feedFailures = 0;
     if (provider === 'adsb.lol') {
       candidates(feed.map(aircraft => ({ ...aircraft, observedAt: feedTime })), { ...config, lead: 90 })
+        .filter(aircraft => !seen.has(aircraft.hex) || Date.now() - seen.get(aircraft.hex) > 1800000)
         .slice(0, 3).forEach(lookupRoute);
     }
   } catch {
