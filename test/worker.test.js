@@ -109,6 +109,30 @@ test('saved Nunito settings fall back to the default font', async t => {
   assert.equal(revision, 1);
 });
 
+test('fresh and existing installations use the Sample Cargo menu by default', async t => {
+  const { request, publish } = fixture(t);
+  const defaultMenu = 'https://sampleroastery.cargo.site/';
+  const fresh = await (await request('/api/settings')).json();
+  assert.equal(fresh.settings.menuUrl, defaultMenu);
+  const legacy = await (await publish({ live: true }, 0)).json();
+  assert.equal(legacy.settings.menuUrl, defaultMenu);
+  assert.equal(legacy.settings.live, true);
+});
+
+test('publishing stores a replacement menu URL and rejects invalid ones', async t => {
+  const { request, publish } = fixture(t);
+  for (const menuUrl of ['', '/local', 'http://menu.example/', 'javascript:alert(1)',
+    'https://user:pass@menu.example/', 'https://menu.example/' + 'a'.repeat(2048), null]) {
+    assert.equal((await publish({ menuUrl }, 0)).status, 400);
+  }
+  const menuUrl = 'https://menu.example/drinks?screen=1';
+  const response = await publish({ menuUrl }, 0);
+  assert.equal(response.status, 200);
+  const saved = await (await request('/api/settings')).json();
+  assert.equal(saved.settings.menuUrl, menuUrl);
+  assert.equal(saved.revision, 1);
+});
+
 test('the Worker rejects an unknown provider and uses the FlyItalyADSB secret independently', async t => {
   const { request } = fixture(t);
   assert.equal((await request('/api/aircraft?provider=other')).status, 400);

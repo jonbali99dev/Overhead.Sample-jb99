@@ -37,9 +37,25 @@ const optionSettings = {
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const menuUrlMaxLength = 2048;
+
+export function normalizeMenuUrl(value) {
+  if (typeof value !== 'string' || value.length > menuUrlMaxLength ||
+      !/^https:\/\//i.test(value.trim())) return;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol === 'https:' && !url.username && !url.password && url.href.length <= menuUrlMaxLength) {
+      return url.href;
+    }
+  } catch {
+    // An invalid URL cannot be published or loaded in the projector.
+  }
+}
+
 export const defaults = Object.freeze({
   ...venue,
   ...Object.fromEntries(Object.entries(numericSettings).map(([key, [, , value]]) => [key, value])),
+  menuUrl: 'https://sampleroastery.cargo.site/',
   crossingDirection: 'flight',
   flightProvider: flightProviders[0],
   fontFamily: 'auto',
@@ -55,6 +71,7 @@ const sizeMaps = {
 
 export function cleanConfig(raw = {}) {
   const settings = { ...defaults };
+  settings.menuUrl = normalizeMenuUrl(raw.menuUrl) ?? defaults.menuUrl;
   for (const [key, [min, max]] of Object.entries(numericSettings)) {
     const value = key === 'altitudeMeters' && raw[key] === undefined ? metresFromFeet(raw.altitude) : raw[key];
     if (Number.isFinite(value)) settings[key] = clamp(value, min, max);
@@ -75,6 +92,7 @@ export function cleanConfig(raw = {}) {
 export function validSettings(settings) {
   if (!isObject(settings)) return false;
   return Object.entries(settings).every(([key, value]) => {
+    if (key === 'menuUrl') return Boolean(normalizeMenuUrl(value));
     if (Object.hasOwn(numericSettings, key)) return inRange(value, ...numericSettings[key]);
     if (Object.hasOwn(venue, key)) return value === venue[key];
     if (Object.hasOwn(sizeMaps, key)) {

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "overhead-sample",
+  "name": "overhead-sample-jb99",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-28",
   "observability": { "enabled": false },
@@ -13,9 +13,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "overhead-sample-settings",
-      // Local Wrangler uses this placeholder. Set Sample's actual ID before a remote deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_name": "overhead-sample-settings"
     }
   ],
   "ratelimits": [

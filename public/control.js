@@ -1,4 +1,5 @@
 import { aircraftModelCode, cleanConfig, defaults, planeSizeFor } from './flight.js';
+import { menuUrlMaxLength, normalizeMenuUrl } from './config.js';
 import { createFlyover } from './flyover.js';
 import { deployment } from './deployment.js';
 import { loadSettings, parseRecord } from './settings-client.js';
@@ -8,6 +9,8 @@ const flyover = createFlyover(byId('stage'));
 const fields = [...document.querySelectorAll('[data-setting]')];
 const outputs = [...document.querySelectorAll('[data-output]')];
 const publishButton = byId('save-settings');
+const menuField = byId('menu-url');
+menuField.maxLength = menuUrlMaxLength;
 const freezeButton = byId('freeze');
 const typeSelect = byId('demo-aircraft');
 const customType = byId('custom-aircraft');
@@ -62,9 +65,15 @@ function syncDraft() {
 
 function updateControls() {
   const dirty = published && JSON.stringify(draft) !== JSON.stringify(published.settings);
-  publishButton.disabled = !dirty || saving || Boolean(conflict);
+  publishButton.disabled = !dirty || saving || Boolean(conflict) || !menuField.validity.valid;
   byId('flight-controls').disabled = !published;
   byId('conflict').hidden = !conflict;
+}
+
+function syncMenuField(menuUrl = draft.menuUrl) {
+  menuField.value = menuUrl;
+  menuField.setCustomValidity('');
+  byId('menu-url-error').hidden = true;
 }
 
 function stage(settings) {
@@ -86,6 +95,7 @@ async function initialize() {
   try {
     published = await loadSettings();
     draft = published.settings;
+    syncMenuField();
     showPublished(published);
     syncDraft();
     updateControls();
@@ -139,13 +149,31 @@ async function publish() {
 function resolveConflict(keepDraft) {
   published = conflict;
   conflict = null;
-  if (!keepDraft) draft = published.settings;
+  if (!keepDraft) {
+    draft = published.settings;
+    syncMenuField();
+  }
   syncDraft();
   updateControls();
   status(keepDraft && !publishButton.disabled
     ? 'Draft kept. Publish Changes to apply it.'
     : 'Using the latest published settings.');
 }
+
+menuField.addEventListener('input', () => {
+  const menuUrl = normalizeMenuUrl(menuField.value);
+  menuField.setCustomValidity(menuUrl ? '' : 'Enter a valid HTTPS menu URL.');
+  byId('menu-url-error').hidden = Boolean(menuUrl);
+  if (menuUrl) stage({ ...draft, menuUrl });
+  else updateControls();
+});
+menuField.addEventListener('blur', () => {
+  if (menuField.validity.valid) menuField.value = draft.menuUrl;
+});
+byId('reset-menu-url').addEventListener('click', () => {
+  syncMenuField(defaults.menuUrl);
+  stage({ ...draft, menuUrl: defaults.menuUrl });
+});
 
 function setModelSize(size) {
   const type = chosenModel();
@@ -196,5 +224,6 @@ byId('use-published').addEventListener('click', () => resolveConflict(false));
 publishButton.addEventListener('click', publish);
 setTime(byId('site-updated'), deployment.builtAt, 'Build time unavailable');
 byId('site-commit').textContent = deployment.commit?.slice(0, 8) || '';
+syncMenuField();
 syncDraft();
 initialize();
