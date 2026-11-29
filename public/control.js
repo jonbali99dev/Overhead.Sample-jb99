@@ -293,6 +293,10 @@ function placeFooter() {
   updatePreviewHeading();
 }
 
+new ResizeObserver(() => {
+  preview.style.setProperty('--preview-heading-height', `${previewHeading.offsetHeight}px`);
+}).observe(previewHeading);
+
 sidebar.addEventListener('scroll', updatePreviewHeading, { passive: true });
 mobile.addEventListener('change', placeFooter);
 placeFooter();

@@ -558,7 +558,7 @@ button:disabled {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     grid-template-areas: "preview" "settings";
     gap: 0.5rem;
-    padding-block: 0.5rem;
+    padding-block: 0 0.5rem;
   }
   .sidebar {
     padding-right: 0;
@@ -570,7 +570,7 @@ button:disabled {
   .preview-area {
     container-type: normal;
     /* Match the settings column on platforms with classic scrollbars. */
-    overflow: hidden;
+    overflow-x: clip;
     scrollbar-gutter: stable;
   }
   .preview-frame {
@@ -578,9 +578,13 @@ button:disabled {
   }
   .preview-heading {
     padding-inline: 0.625rem;
+    transition: margin-block-start 180ms ease;
   }
   .preview-area[data-compact] .preview-heading:not(:focus-within) {
-    display: none;
+    margin-block-start: calc(-1 * var(--preview-heading-height, 0px) - var(--line));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .preview-heading { transition: none; }
   }
   .preview-heading h2 {
     font-size: 1rem;
