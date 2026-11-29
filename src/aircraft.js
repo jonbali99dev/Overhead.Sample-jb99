@@ -71,7 +71,7 @@ export async function aircraftResponse(fetchUpstream = fetch, apiKey, provider =
       headers: { 'Cache-Control': 'public, s-maxage=5, max-age=0' }
     });
   } catch (error) {
-    console.warn('Aircraft feed request failed', { provider, stage, upstreamStatus, errorName: error?.name });
+    console.warn('Aircraft feed request failed', { provider, stage, upstreamStatus, errorName: error?.name, errorMessage: error?.message });
     return feedError('Flight feed temporarily unavailable', 503);
   }
 }
