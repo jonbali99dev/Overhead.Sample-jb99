@@ -33,7 +33,7 @@ export async function aircraftResponse(fetchUpstream = fetch, apiKey, provider =
       : `https://api.adsb.lol/v2/point/${lat}/${lon}/12`;
     const response = await fetchUpstream(url, {
       signal: AbortSignal.timeout(10000),
-      redirect: 'error',
+      redirect: 'manual',
       headers: {
         ...(apiKey && { 'x-api-key': apiKey }),
         ...(flyItaly && { 'User-Agent': 'Overhead-Sample' })
@@ -71,7 +71,7 @@ export async function aircraftResponse(fetchUpstream = fetch, apiKey, provider =
       headers: { 'Cache-Control': 'public, s-maxage=5, max-age=0' }
     });
   } catch (error) {
-    console.warn('Aircraft feed request failed', { provider, stage, upstreamStatus, errorName: error?.name, errorMessage: error?.message });
+    console.warn('Aircraft feed request failed', { provider, stage, upstreamStatus, errorName: error?.name });
     return feedError('Flight feed temporarily unavailable', 503);
   }
 }
