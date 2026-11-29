@@ -3,6 +3,8 @@ import { aircraftResponse } from './aircraft.js';
 import { routeResponse } from './route.js';
 import { settingsResponse } from './settings.js';
 
+const fetchUpstream = (url, options) => globalThis.fetch(url, options);
+
 function apiError(error, status, headers = {}) {
   return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 }
@@ -17,7 +19,7 @@ async function cachedAircraft(url, env, context) {
   if (!flightProviders.includes(provider)) return apiError('Unknown flight data provider', 400);
   const flyItaly = provider === 'flyitalyadsb';
   const apiKey = flyItaly ? env.FLYITALYADSB_API_KEY : env.ADSB_LOL_API_KEY;
-  if (flyItaly && !apiKey) return aircraftResponse(fetch, apiKey, provider);
+  if (flyItaly && !apiKey) return aircraftResponse(fetchUpstream, apiKey, provider);
   const cache = globalThis.caches?.default;
   const cacheUrl = new URL('/api/aircraft', url.origin);
   cacheUrl.searchParams.set('provider', provider);
@@ -26,7 +28,7 @@ async function cachedAircraft(url, env, context) {
     const cached = await cache.match(key).catch(() => undefined);
     if (cached) return cached;
   }
-  const response = await aircraftResponse(fetch, apiKey, provider);
+  const response = await aircraftResponse(fetchUpstream, apiKey, provider);
   if (cache && context && response.ok) {
     context.waitUntil(cache.put(key, response.clone()).catch(() => {}));
   }
@@ -43,7 +45,7 @@ export default {
       case '/api/aircraft':
         return requireMethod(request, ['GET'], () => cachedAircraft(url, env, context));
       case '/api/route':
-        return requireMethod(request, ['GET'], () => routeResponse(url.searchParams, fetch, {
+        return requireMethod(request, ['GET'], () => routeResponse(url.searchParams, fetchUpstream, {
           apiKey: env.ADSB_LOL_API_KEY, useStandingRoutes: env.ADSBDB_FALLBACK === 'true'
         }));
       case '/':
