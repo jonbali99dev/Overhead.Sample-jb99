@@ -102,8 +102,9 @@ try {
   await startsLiveByDefault;
   const publish = editor.getByRole('button', { name: 'Publish Changes' });
   const otherPublish = otherEditor.getByRole('button', { name: 'Publish Changes' });
-  await editor.getByText('No settings published yet').waitFor();
-  await otherEditor.getByText('No settings published yet').waitFor();
+  await editor.locator('#flight-controls:not([disabled])').waitFor({ state: 'attached' });
+  await otherEditor.locator('#flight-controls:not([disabled])').waitFor({ state: 'attached' });
+  assert.equal(await editor.locator('#settings-published').textContent(), 'Never');
   const menuFrame = projector.frameLocator('#projector-menu');
   await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
   for (const [page, selector] of [[projector, '#projector-menu'], [editor, '#preview-menu']]) {
@@ -136,11 +137,14 @@ try {
     { width: 667, height: 375 }
   ]) {
     const layout = await browser.newPage({ viewport });
+    await layout.clock.install();
     await layout.route(defaultMenu, route => route.fulfill({ body: '<h1>Menu</h1>' }));
     await layout.goto(origin + '/control');
-    await layout.getByText('Adjust the flight settings or try a simulated flight.', { exact: true }).waitFor();
+    await layout.locator('#flight-controls:not([disabled])').waitFor({ state: 'attached' });
     const settings = layout.getByRole('complementary', { name: 'Display settings' });
     const stage = layout.locator('#stage');
+    const toolbar = layout.locator('.preview-heading');
+    const footer = layout.locator('.release-footer');
     const initialStage = await stage.boundingBox();
     const settingsBox = await settings.boundingBox();
     const preview = await layout.locator('.preview-frame').boundingBox();
@@ -161,19 +165,43 @@ try {
     }
     assert.deepEqual(await settings.locator('.settings-block[open] > summary').allTextContents(), ['Plane shadow']);
     assert.equal(await layout.getByRole('switch', { name: 'Enable Overhead' }).isChecked(), true);
-    assert.equal(await layout.locator('header #site-updated').count(), 1);
-    assert.equal(await layout.locator('footer #settings-published').count(), 1);
+    assert.equal(await layout.locator('header #settings-published').count(), 1);
+    assert.equal(await layout.locator('footer #site-updated').count(), 1);
     assert.equal(await layout.locator('footer #site-commit').count(), 1);
+    assert.equal(await layout.getByText(/Simulated flights only appear here/).count(), 0);
+    assert.equal(await layout.locator('#publish-status').isVisible(), false);
+    if (viewport.width <= 720) {
+      assert.equal(await settings.locator('footer').count(), 1);
+      assert.ok((await footer.boundingBox()).y >= viewport.height);
+    }
 
     await settings.locator('summary').first().hover();
     await layout.mouse.wheel(0, 400);
     await layout.waitForFunction(() => document.querySelector('.sidebar').scrollTop > 0 || window.scrollY > 0);
-    assert.deepEqual(await stage.boundingBox(), initialStage, 'the preview stays put while settings scroll');
+    if (viewport.width <= 720) await toolbar.waitFor({ state: 'hidden' });
+    const scrolledStage = await stage.boundingBox();
+    if (viewport.width <= 720) {
+      assert.equal(scrolledStage.width, initialStage.width);
+      assert.equal(scrolledStage.height, initialStage.height);
+      assert.ok(scrolledStage.y < initialStage.y && scrolledStage.y >= 0);
+    } else {
+      assert.deepEqual(scrolledStage, initialStage, 'the desktop preview stays put while settings scroll');
+    }
     assert.ok(await settings.evaluate(element => element.scrollTop > 0));
     await settings.locator('[data-setting="opacity"]').press('ArrowLeft');
-    assert.deepEqual(await stage.boundingBox(), initialStage, 'the preview stays put when settings change');
+    await layout.getByRole('status').filter({ hasText: 'Unpublished changes.' }).waitFor();
+    assert.deepEqual(await stage.boundingBox(), scrolledStage, 'the notification does not move the preview');
+    await layout.clock.fastForward(4000);
+    assert.equal(await layout.locator('#publish-status').isVisible(), false);
     await settings.getByText('Troubleshooting', { exact: true }).scrollIntoViewIfNeeded();
-    assert.deepEqual(await stage.boundingBox(), initialStage);
+    assert.deepEqual(await stage.boundingBox(), scrolledStage);
+    if (viewport.width <= 720) {
+      await footer.scrollIntoViewIfNeeded();
+      assert.ok((await footer.boundingBox()).y < viewport.height);
+      await settings.evaluate(element => { element.scrollTop = 0; });
+      await toolbar.waitFor();
+      assert.deepEqual(await stage.boundingBox(), initialStage);
+    }
     await layout.close();
   }
 
@@ -337,7 +365,7 @@ try {
   assert.match(await projector.locator('#attribution').textContent(), /FlyItalyADSB.*CC BY-SA 4\.0/);
   assert.equal(routeLookups, previousLookups);
   await otherEditor.reload();
-  await otherEditor.getByText('Adjust the flight settings or try a simulated flight.', { exact: true }).waitFor();
+  await otherEditor.locator('#flight-controls:not([disabled])').waitFor({ state: 'attached' });
   await otherEditor.getByText('Flights', { exact: true }).click();
   assert.equal(await selector.inputValue(), 'flyitalyadsb');
 

@@ -12,17 +12,17 @@
         <h1>Overhead</h1>
         <span>jonbali99's legacy</span>
       </div>
-      <div class="site-updated release-info">Updated <time id="site-updated"></time></div>
+      <div class="settings-updated release-info">Settings updated <time id="settings-published"></time></div>
       <button id="save-settings" class="primary" disabled>Publish Changes</button>
-    </header>
-    <div class="publication">
-      <p id="publish-status" role="status">Loading published settings…</p>
-      <button id="retry-settings" type="button" hidden>Retry</button>
-      <div id="conflict" hidden>
-        <button id="use-published" type="button">Use published settings</button>
-        <button id="keep-edits" type="button">Keep my edits</button>
+      <div class="publication">
+        <p id="publish-status" role="status"></p>
+        <button id="retry-settings" type="button" hidden>Retry</button>
+        <div id="conflict" hidden>
+          <button id="use-published" type="button">Use published settings</button>
+          <button id="keep-edits" type="button">Keep my edits</button>
+        </div>
       </div>
-    </div>
+    </header>
     <main class="workspace">
       <section class="preview-area" aria-labelledby="preview-title">
         <div class="preview-frame">
@@ -41,9 +41,6 @@
               <small class="attribution" id="attribution" hidden></small>
             </div>
           </div>
-          <p class="preview-note">
-            Simulated flights only appear here. Refresh the projector after publishing.
-          </p>
         </div>
       </section>
       <aside class="sidebar" aria-label="Display settings" tabindex="0">
@@ -267,8 +264,8 @@
       </aside>
     </main>
     <footer class="release-footer release-info">
-      <div>Settings published <time id="settings-published"></time></div>
-      <div id="site-release" hidden>Site build <code id="site-commit"></code></div>
+      <div>Project updated <time id="site-updated"></time></div>
+      <div id="site-release" hidden>Build <code id="site-commit"></code></div>
     </footer>
     <script type="module" src="/control.js"></script>
   </body>

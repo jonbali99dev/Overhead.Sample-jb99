@@ -23,11 +23,13 @@ const timestampFormat = new Intl.DateTimeFormat('en-AU', {
 const updateFormat = new Intl.DateTimeFormat('en-AU', {
   day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney'
 });
+const publishStatus = byId('publish-status');
 
 let draft = cleanConfig(defaults);
 let published;
 let conflict;
 let saving = false;
+let statusTimeout;
 
 function setTime(element, stamp, placeholder, format = timestampFormat) {
   if (stamp) element.dateTime = stamp;
@@ -35,10 +37,11 @@ function setTime(element, stamp, placeholder, format = timestampFormat) {
   element.textContent = stamp ? format.format(new Date(stamp)) : placeholder;
 }
 
-function status(message, error = false) {
-  const element = byId('publish-status');
-  element.textContent = message;
-  element.toggleAttribute('data-error', error);
+function status(message = '', { error = false, persistent = false } = {}) {
+  clearTimeout(statusTimeout);
+  if (publishStatus.textContent !== message) publishStatus.textContent = message;
+  publishStatus.toggleAttribute('data-error', error);
+  if (message && !persistent) statusTimeout = setTimeout(status, error ? 6000 : 3500);
 }
 
 function chosenModel() {
@@ -88,17 +91,18 @@ function stage(settings) {
   syncDraft();
   updateControls();
   if (!saving && !conflict) {
-    status(publishButton.disabled ? 'Using published settings.' : 'Unpublished changes.');
+    if (!publishButton.disabled) status('Unpublished changes.');
+    else if (publishStatus.textContent === 'Unpublished changes.') status();
   }
 }
 
 function showPublished(record) {
-  setTime(byId('settings-published'), record.publishedAt, 'No settings published yet');
+  setTime(byId('settings-published'), record.publishedAt, 'Never', updateFormat);
 }
 
 async function initialize() {
   byId('retry-settings').hidden = true;
-  status('Loading published settings…');
+  status();
   try {
     published = await loadSettings();
     draft = published.settings;
@@ -106,9 +110,8 @@ async function initialize() {
     showPublished(published);
     syncDraft();
     updateControls();
-    status('Adjust the flight settings or try a simulated flight.');
   } catch {
-    status('Published settings are unavailable. Try again.', true);
+    status('Published settings are unavailable. Try again.', { error: true, persistent: true });
     byId('retry-settings').hidden = false;
   }
 }
@@ -117,7 +120,7 @@ async function publish() {
   const submitted = draft;
   saving = true;
   updateControls();
-  status('Publishing…');
+  status('Publishing…', { persistent: true });
   try {
     const response = await fetch('/api/settings', {
       method: 'POST',
@@ -128,11 +131,13 @@ async function publish() {
     if (response.status === 409) {
       conflict = await parseRecord(response);
       showPublished(conflict);
-      status('Another editor published while you were editing. Choose which settings to keep.', true);
+      status('Another editor published while you were editing. Choose which settings to keep.', {
+        error: true, persistent: true
+      });
       return;
     }
     if (response.status === 429) {
-      status('Too many publications. Try again in a minute. Your edits are still here.', true);
+      status('Too many publications. Try again in a minute. Your edits are still here.', { error: true });
       return;
     }
     if (!response.ok) throw new Error('Publication failed');
@@ -146,7 +151,7 @@ async function publish() {
       status('Settings published. Your newer edits are still a draft.');
     }
   } catch {
-    status('Could not confirm publication. Your edits are still here.', true);
+    status('Could not confirm publication. Your edits are still here.', { error: true });
   } finally {
     saving = false;
     updateControls();
@@ -260,9 +265,35 @@ byId('retry-settings').addEventListener('click', initialize);
 byId('keep-edits').addEventListener('click', () => resolveConflict(true));
 byId('use-published').addEventListener('click', () => resolveConflict(false));
 publishButton.addEventListener('click', publish);
-setTime(byId('site-updated'), deployment.builtAt, 'Unavailable', updateFormat);
+setTime(byId('site-updated'), deployment.builtAt, 'Unavailable');
 byId('site-commit').textContent = deployment.commit?.slice(0, 8) || '';
 byId('site-release').hidden = !deployment.commit;
 syncMenuField();
 syncDraft();
+
+const workspace = document.querySelector('.workspace');
+const sidebar = document.querySelector('.sidebar');
+const preview = document.querySelector('.preview-area');
+const previewHeading = preview.querySelector('.preview-heading');
+const footer = document.querySelector('.release-footer');
+const mobile = matchMedia('(max-width: 720px)');
+
+function updatePreviewHeading() {
+  if (!mobile.matches || sidebar.scrollTop <= 0) {
+    preview.removeAttribute('data-compact');
+  } else if (sidebar.scrollTop > 24 &&
+      sidebar.scrollHeight - sidebar.clientHeight > previewHeading.offsetHeight) {
+    preview.setAttribute('data-compact', '');
+  }
+}
+
+function placeFooter() {
+  if (mobile.matches) sidebar.append(footer);
+  else workspace.after(footer);
+  updatePreviewHeading();
+}
+
+sidebar.addEventListener('scroll', updatePreviewHeading, { passive: true });
+mobile.addEventListener('change', placeFooter);
+placeFooter();
 initialize();
