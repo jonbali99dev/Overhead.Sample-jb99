@@ -80,7 +80,7 @@ try {
   await home.goto(origin + '/');
   assert.equal(new URL(home.url()).pathname, '/');
   assert.equal(await home.getByRole('heading', { name: 'Overhead', exact: true }).count(), 1);
-  assert.equal(await home.getByText("jonbali99's legacy", { exact: true }).count(), 1);
+  assert.equal(await home.getByText('Sample Coffee Marrickville', { exact: true }).count(), 1);
   assert.equal(await home.getByRole('link').count(), 2);
   assert.equal(await home.getByRole('link', { name: 'Open projector' }).getAttribute('href'), '/sample');
   assert.equal(await home.getByRole('link', { name: 'Open controls' }).getAttribute('href'), '/control');

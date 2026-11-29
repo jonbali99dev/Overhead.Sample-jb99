@@ -1,5 +1,7 @@
 # Overhead for Sample Coffee Marrickville
 
+See the [architecture and handoff guide](PROJECT.md) for the system design, operating overhead and production checks.
+
 ## Install on Cloudflare
 
 Set up the projector entirely in GitHub and Cloudflare. Cloudflare supplies Node.js and runs the build commands for you. You only need a browser and access to Sample’s GitHub organization and Cloudflare account.
@@ -75,4 +77,4 @@ npm run dev
 
 Open [the local home page](http://localhost:8787/). Run `npm test` and `npm run build` to verify changes. The Chromium check, `node scripts/check-browser.mjs`, needs Playwright Core and a fresh local D1 database. Set `PLAYWRIGHT_MODULE_PATH` if installed separately.
 
-Ported from Overhead `ffab129`. The 81 aircraft silhouettes retain their GPL-3.0 license. Flight data uses adsb.lol (ODbL 1.0) or FlyItalyADSB (CC BY-SA 4.0). [Port notes](PROJECT.md) · [Aircraft credits](public/aircraft/NOTICE.md) · [Aircraft license](public/aircraft/LICENSE) · [adsb.lol license](https://www.adsb.lol/docs/privacy-license) · [FlyItalyADSB attribution](https://flyitalyadsb.com/data/api/docs/commercial-use/)
+Ported from Overhead `ffab129`. The 81 aircraft silhouettes retain their GPL-3.0 license. Flight data uses adsb.lol (ODbL 1.0) or FlyItalyADSB (CC BY-SA 4.0). [Aircraft credits](public/aircraft/NOTICE.md) · [Aircraft license](public/aircraft/LICENSE) · [adsb.lol license](https://www.adsb.lol/docs/privacy-license) · [FlyItalyADSB attribution](https://flyitalyadsb.com/data/api/docs/commercial-use/)
