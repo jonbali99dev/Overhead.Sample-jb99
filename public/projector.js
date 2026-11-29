@@ -6,7 +6,7 @@ import { candidates } from './tracking.js';
 
 const settingsKey = 'overhead-sample-published';
 const cached = readCached(settingsKey);
-let revision = Number.isSafeInteger(cached?.revision) ? cached.revision : -1;
+const cachedRevision = Number.isSafeInteger(cached?.revision) ? cached.revision : -1;
 let config = cleanConfig(cached?.settings);
 
 const routes = new Map();
@@ -22,9 +22,7 @@ let evaluateTimer;
 let feedRequest;
 let feedFailures = 0;
 const quotaUntil = new Map();
-let settingsTimer;
-let settingsRequest;
-let settingsFailures = 0;
+let settingsLoaded = false;
 
 async function lookupRoute(aircraft) {
   if (config.flightProvider !== 'adsb.lol') return;
@@ -134,7 +132,7 @@ function evaluateFlights() {
 
 function startFlightTracking() {
   stopFlightTracking();
-  if (!config.live || document.hidden) return;
+  if (!settingsLoaded || !config.live || document.hidden) return;
   feedFailures = 0;
   pollFlightFeed();
   evaluateTimer = setInterval(evaluateFlights, 1000);
@@ -149,58 +147,26 @@ function stopFlightTracking() {
   feedTime = 0;
 }
 
-function stopSettingsReads() {
-  clearTimeout(settingsTimer);
-  settingsRequest?.abort();
-  settingsRequest = null;
-}
-
-async function refreshSettings() {
-  stopSettingsReads();
-  if (document.hidden) return;
-  const controller = new AbortController();
-  settingsRequest = controller;
+async function initialize() {
   try {
-    const record = await loadSettings(AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]));
-    if (settingsRequest !== controller) return;
-    if (record.revision > revision) {
-      revision = record.revision;
-      const providerChanged = config.flightProvider !== record.settings.flightProvider;
-      const trackingChanged = providerChanged || config.live !== record.settings.live;
+    const record = await loadSettings();
+    if (record.revision > cachedRevision) {
       config = record.settings;
       flyover.setSettings(config);
       try { localStorage.setItem(settingsKey, JSON.stringify(record)); } catch {}
-      if (trackingChanged) {
-        if (!config.live || providerChanged) flyover.stop();
-        startFlightTracking();
-      }
     }
-    settingsFailures = 0;
   } catch {
-    if (settingsRequest === controller) settingsFailures++;
-  } finally {
-    if (settingsRequest === controller) {
-      settingsRequest = null;
-      settingsTimer = setTimeout(refreshSettings, Math.min(120000, 30000 * 2 ** Math.min(settingsFailures, 2)));
-    }
+    // Keep the last confirmed settings if the read fails.
   }
-}
-
-function resume() {
-  refreshSettings();
+  settingsLoaded = true;
   startFlightTracking();
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    stopSettingsReads();
-    stopFlightTracking();
-  } else resume();
+  if (document.hidden) stopFlightTracking();
+  else startFlightTracking();
 });
-window.addEventListener('online', resume);
-window.addEventListener('pagehide', () => {
-  stopSettingsReads();
-  stopFlightTracking();
-});
-window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
-resume();
+window.addEventListener('online', startFlightTracking);
+window.addEventListener('pagehide', stopFlightTracking);
+window.addEventListener('pageshow', event => { if (event.persisted) startFlightTracking(); });
+initialize();

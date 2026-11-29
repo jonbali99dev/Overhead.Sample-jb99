@@ -6,7 +6,7 @@
 
 **Goal:** Deliver a standalone flight tracker for Sample Coffee Marrickville. Staff can change flight display settings in a browser and publish to the café screen without an account. Sample owns hosting, and the maintainer ships code from GitHub.
 
-**Architecture:** A Cloudflare Worker serves static browser assets and same-origin APIs. D1 holds the venue's published flight settings. The projector fetches the latest revision periodically and locally predicts flyovers using the original Overhead logic.
+**Architecture:** A Cloudflare Worker serves static browser assets and same-origin APIs. D1 holds the venue's published flight settings. The projector fetches the latest revision on page load and locally predicts flyovers using the original Overhead logic.
 
 **Stack:** Node 22+, npm, browser ES modules, Cloudflare Workers and D1, GitHub, adsb.lol and the original route fallback subject to terms review.
 
@@ -74,7 +74,7 @@
 
 ## 4. Wire the café display and verify behavior
 
-- [ ] Load settings at startup and every 30 seconds while visible. Refresh on page visibility return or network reconnect. Apply only the latest accepted revision. Keep the last good settings during a read failure and use a bounded retry delay. Manual refresh remains available. Verify a foreground screen sees a publication within one interval plus request time.
+- [ ] Load settings once per projector page load. Apply a new publication on manual refresh and keep the last good settings if the read fails. Verify that a running projector keeps its current settings until it is refreshed.
 - [ ] Use the original 10-second visible-page flight cadence when live tracking is enabled, plus its backoff, freshness gates, cooldown and closest-approach prediction. Keep route lookups bounded and cached as in the source. Preserve **Estimated route**, **Route unavailable**, and **Simulated flight** labels and visible provider attribution.
 - [ ] Test stale positions, duplicate aircraft, closest-approach timing, matching inbound/outbound direction, and reduced motion. Verify a missing model uses the standard silhouette. Verify feed failures keep the display running, produce zero synthetic flyovers and recover on the next valid feed. Check that a temporary settings outage leaves the last confirmed display in place.
 - [ ] In separate browser contexts verify editor preview, publish, projector update, display refresh, offline recovery and fullscreen operation. Confirm the projector has zero editor controls. Test on the café hardware before signing off on timing and direction.
@@ -90,13 +90,13 @@
 
 ## Definition of done
 
-The Sample repository builds and passes its flight, settings and Worker tests from a clean checkout. The editor publishes validated flight settings, the projector updates independently and recovers after loss of settings or flight service, and the two date displays reflect their respective events. The README enables a Sample admin to deploy and operate the app using one Cloudflare account. Production acceptance includes the Sample-owned deployment, two-device publish check, and on-site flight calibration.
+The Sample repository builds and passes its flight, settings and Worker tests from a clean checkout. The editor publishes validated flight settings, the projector applies published settings on refresh and keeps its last confirmed settings during a settings outage, and the two date displays reflect their respective events. The README enables a Sample admin to deploy and operate the app using one Cloudflare account. Production acceptance includes the Sample-owned deployment, two-device publish check, and on-site flight calibration.
 
 ## Port verification
 
 The port uses the specified Overhead commit `ffab129`. The source build and all 60 source tests passed before extraction. In the Sample checkout, all 38 Node tests passed, the build completed, and Wrangler bundled the Worker and static assets in a deployment dry run.
 
-Local Wrangler and D1 tests verified publication across two editors, rejection of a stale draft and invalid input, and the same saved settings and timestamp after a Worker restart. Chromium verified fullscreen, the mobile editor, simulated flight isolation, automatic projector updates, provider switching, font selection, airline badge fallback, reduced motion, and outage recovery. Flight data in the browser check used fixtures. The cloud workspace could not resolve the live flight provider for a smoke test.
+Local Wrangler and D1 tests verified publication across two editors, rejection of a stale draft and invalid input, and the same saved settings and timestamp after a Worker restart. Chromium verified fullscreen, the mobile editor, simulated flight isolation, projector updates, provider switching, font selection, airline badge fallback, reduced motion, and outage recovery. Flight data in the browser check used fixtures. The cloud workspace could not resolve the live flight provider for a smoke test.
 
 The port adds an optional Sample-owned adsb.lol key and honors provider retry windows. At the documented anonymous quota, a screen tracking continuously at the original cadence would use its daily allocation in about 83 minutes, before route lookups. The ADSBDB fallback can be enabled after permission is confirmed. The app uses the original display font options and airline badge images, with browser fonts and airline initials as fallbacks. Aircraft notices are included. Confirm application redistribution permission before handing the code to a different owner.
 

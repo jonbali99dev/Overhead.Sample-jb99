@@ -124,15 +124,25 @@ try {
   assert.equal(await otherEditor.locator('#settings-published').getAttribute('datetime'), firstSavedAt);
 
   feed = 'stale';
-  const settingsRead = projector.waitForResponse(response => response.url().endsWith('/api/settings'));
-  await projector.clock.runFor(31000);
-  await settingsRead;
+  const readsBeforeRefresh = reads;
+  await projector.clock.runFor(61000);
+  await projector.evaluate(() => window.dispatchEvent(new Event('online')));
+  await projector.clock.runFor(100);
+  assert.equal(reads, readsBeforeRefresh, 'projector settings are read only on navigation');
+  assert.equal(await projector.evaluate(() =>
+    JSON.parse(localStorage.getItem('overhead-sample-published')).revision), 0);
+  await projector.reload();
+  await projector.waitForFunction(() =>
+    JSON.parse(localStorage.getItem('overhead-sample-published')).revision === 1);
+  assert.equal(reads, readsBeforeRefresh + 1);
   await projector.clock.runFor(5000);
   assert.equal(await projector.locator('#flyover').isHidden(), true);
-  const successfulReads = reads;
   await projector.unroute('**/api/settings');
   await projector.route('**/api/settings', route => route.fulfill({ status: 503 }));
   feed = 'unavailable';
+  await projector.reload();
+  assert.equal(await projector.evaluate(() =>
+    JSON.parse(localStorage.getItem('overhead-sample-published')).revision), 1);
   await projector.clock.runFor(31000);
   assert.equal(await projector.locator('#flyover').isHidden(), true);
   feed = 'arrival';
@@ -154,10 +164,6 @@ try {
 
   await projector.unroute('**/api/settings');
   await projector.route('**/api/settings', route => { reads++; return route.continue(); });
-  const recovered = projector.waitForResponse(response => response.url().endsWith('/api/settings') && response.ok());
-  await projector.evaluate(() => window.dispatchEvent(new Event('online')));
-  await recovered;
-  assert.ok(reads > successfulReads);
   assert.deepEqual(errors, []);
 
   assert.equal(await editor.locator('#settings-published').getAttribute('datetime'), firstSavedAt);
@@ -173,12 +179,12 @@ try {
   await otherEditor.getByText('Settings published.', { exact: true }).waitFor();
   const cacheKey = 'overhead-sample-published';
   const secondSettingsRead = projector.waitForResponse(response => response.url().endsWith('/api/settings') && response.ok());
-  await projector.evaluate(() => window.dispatchEvent(new Event('online')));
+  await projector.reload();
   await secondSettingsRead;
   await projector.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.settings.opacity === 79, cacheKey);
   await projector.route('**/api/settings', route => route.fulfill({ json: firstPublication }));
   const olderRead = projector.waitForResponse(response => response.url().endsWith('/api/settings') && response.ok());
-  await projector.evaluate(() => window.dispatchEvent(new Event('online')));
+  await projector.reload();
   assert.equal((await (await olderRead).json()).revision, 1);
   await projector.clock.runFor(100);
   assert.equal(await projector.evaluate(key => JSON.parse(localStorage.getItem(key)).revision, cacheKey), 2);
@@ -193,6 +199,7 @@ try {
   assert.equal((await (await otherEditor.request.get(origin + '/api/settings')).json()).settings.flightProvider, 'adsb.lol');
 
   feed = 'empty';
+  await projector.clock.runFor(12000);
   const previousLookups = routeLookups;
   await projector.route('**/api/aircraft?provider=flyitalyadsb', async route => {
     const observedAt = await projector.evaluate(() => Date.now());
@@ -205,7 +212,7 @@ try {
   await otherPublish.click();
   await otherEditor.getByText('Settings published.', { exact: true }).waitFor();
   const switched = projector.waitForResponse(response => response.url().includes('/api/aircraft?provider=flyitalyadsb'));
-  await projector.evaluate(() => window.dispatchEvent(new Event('online')));
+  await projector.reload();
   await switched;
   await projector.clock.runFor(2000);
   await projector.getByText('Melbourne → Sydney', { exact: true }).waitFor();
