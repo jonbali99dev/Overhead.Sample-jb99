@@ -2,26 +2,37 @@
 
 ## Install on Cloudflare
 
-From this checkout, use Node.js 22.13 or newer. Run these commands in the repo folder.
+You need Git, Node.js 22.13 or newer, and access to create Workers and D1 databases in the Cloudflare account that will own the installation. Run these commands from the repository root. The editor and a simulated flight work without a flight data API key.
 
-1. **Sign in and create the database.** Check the account shown by `whoami`. If you already have a D1 database for this trial, copy its ID and skip `d1 create`.
+1. **Install dependencies and sign in.** Check that `whoami` lists the intended Cloudflare account. When Wrangler asks you to select an account, choose that same account throughout setup.
 
    ```sh
    npm ci
    npx wrangler login
    npx wrangler whoami
-   npx wrangler d1 create overhead-sample-settings
    ```
 
-2. **Set the database ID.** In [`wrangler.jsonc`](wrangler.jsonc), replace the all-zero `database_id` under `DB` with the ID Wrangler printed. If you reused a database with a different name, update `database_name` too. Keep a single D1 binding named `DB`. If `overhead-sample` is already in use by another Worker in this account, set a different Worker `name`.
-3. **Apply the schema and deploy.** Confirm the database name before applying the migration. If prompted, set up your account’s `workers.dev` subdomain.
+2. **Create the database.** The defaults are Worker `overhead-sample-jb99` and D1 database `overhead-sample-settings`. For a second installation in the same account, change both names in [`wrangler.jsonc`](wrangler.jsonc) and use the new database name below. Keep the binding named `DB`. Skip creation if the intended database already exists. Wrangler finds it by name in the selected account.
 
    ```sh
-   npx wrangler d1 migrations apply DB --remote
-   npm run deploy
+   npx wrangler d1 create overhead-sample-settings --no-update-config
    ```
 
-4. **Try the editor.** Use the URL printed by Wrangler. Open `/control`, select a test aircraft, and click **Freeze at centre**. Change opacity and click **Publish Changes**. Reload the editor to confirm the setting persisted, then open `/sample` for the projector. Live tracking starts off, so the projector is idle during this trial.
+3. **Apply the schema, then deploy.** If prompted, register a `workers.dev` subdomain. Wrangler prints the Worker URL after deployment.
+
+   ```sh
+   npx wrangler d1 migrations apply DB --remote && npm run deploy
+   ```
+
+4. **Verify the install.** Open `/api/settings` on the Worker URL. A fresh install returns JSON with `revision: 0` and `publishedAt: null`. Open `/control`, select a test aircraft, and click **Freeze at centre**. Change opacity, click **Publish Changes**, then reload the editor and confirm the value persisted. Open `/sample` for the projector. A fresh installation starts with live tracking off, so the projector stays idle during this test.
+
+### Troubleshoot an install
+
+| Symptom | What to check |
+| --- | --- |
+| Wrangler reports D1 error `10181` and an all-zero ID | Update to the current checkout. If you carry a local config, remove the placeholder `database_id` and set `database_name` to the D1 database in the target account. Apply the migration and redeploy. |
+| Cloudflare warns that the Worker name differs | Match the Worker linked in Workers Builds to the top-level `name` in `wrangler.jsonc`. The repo default is `overhead-sample-jb99`. |
+| `/api/settings` returns HTTP 503 | Check that the deployed Worker has a D1 binding named `DB` and run `npx wrangler d1 migrations list DB --remote` to check for unapplied migrations. |
 
 ### Enable live flights
 
@@ -44,9 +55,17 @@ The optional ADSBDB standing-route fallback for adsb.lol is off by default. Enab
 
 If a settings read fails on refresh, the projector uses the last settings saved in this browser. For feed or timing problems, turn off tracking, publish, and refresh the projector. For timing calibration, open `/sample?diagnostics=1` on the projector and run `overheadDiagnostics.export()` in its browser console before leaving the page. This retains up to 200 timing events in memory. Save `/api/settings` as JSON to keep a reference copy of known-good settings.
 
-## Later setup
+## Automatic deploys
 
-For automatic deploys, connect the repo to Workers Builds. Use `main` as the production branch, the repo root, Node 22.13+, `npm run build` as the build command, and `npx wrangler deploy` as the deploy command. Use a separate Worker and database for staging. Apply future D1 migrations before deploying code that depends on them. [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+After the first install succeeds, connect your GitHub repository to the existing Worker in **Settings → Build**. If you customized the Worker or database names, commit those names to the connected repository before enabling builds. Choose `main` as the production branch and use these settings.
+
+| Workers Builds setting | Value |
+| --- | --- |
+| Root directory | `/` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+Use Node 22.13 or newer in the build environment. The build token needs access to deploy the Worker and look up its D1 database. Apply future D1 migrations before pushing code that depends on them, since this build runs on pushes to the production branch. Use a separate Worker and database for staging. [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
 ## Local development
 
