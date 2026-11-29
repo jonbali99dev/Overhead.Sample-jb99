@@ -3,12 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Overhead flight display · Sample Coffee</title>
+    <title>Sample Coffee menu · Overhead</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body class="projector">
-    <main class="projection" aria-label="Sample Coffee flight display">
+    <main class="projection" aria-label="Sample Coffee menu and flight display">
       <div class="stage" id="stage">
+        <iframe class="projector-menu" id="projector-menu" title="Projector menu"
+          tabindex="-1" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
         <div class="flyover" id="flyover" hidden></div>
         <small class="attribution" id="attribution" hidden></small>
       </div>

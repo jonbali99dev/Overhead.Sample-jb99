@@ -158,6 +158,7 @@ async function initialize() {
   } catch {
     // Keep the last confirmed settings if the read fails.
   }
+  document.getElementById('projector-menu').src = config.menuUrl;
   settingsLoaded = true;
   startFlightTracking();
 }

@@ -16,6 +16,11 @@ try {
   const editor = await browser.newPage();
   const otherEditor = await browser.newPage();
   const projector = await browser.newPage({ reducedMotion: 'reduce' });
+  const defaultMenu = 'https://sampleroastery.cargo.site/';
+  const replacementMenu = 'https://menu.example/drinks';
+  for (const [url, label] of [[defaultMenu, 'Sample Cargo menu'], [replacementMenu, 'Replacement menu']]) {
+    await projector.route(url, route => route.fulfill({ contentType: 'text/html', body: `<h1>${label}</h1>` }));
+  }
   const errors = [];
   const testLogo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=', 'base64');
   for (const page of [editor, projector]) {
@@ -64,9 +69,15 @@ try {
   const otherPublish = otherEditor.getByRole('button', { name: 'Publish Changes' });
   await editor.getByText('No settings published yet').waitFor();
   await otherEditor.getByText('No settings published yet').waitFor();
+  const menuFrame = projector.frameLocator('#projector-menu');
+  await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
   assert.equal(await projector.locator('button, input, select, a').count(), 0);
   const size = await projector.locator('#stage').boundingBox();
   assert.ok(Math.abs(size.width / size.height - 4 / 3) < 0.005);
+  assert.equal(await menuFrame.locator('html').evaluate(() => window.innerWidth), 1440);
+  const menuSize = await projector.locator('#projector-menu').boundingBox();
+  assert.ok(Math.abs(menuSize.width - size.width) < 1);
+  assert.ok(Math.abs(menuSize.height - size.height) < 1);
   await projector.locator('#stage').evaluate(async stage => {
     await stage.parentElement.requestFullscreen();
   });
@@ -224,7 +235,26 @@ try {
   await otherEditor.getByText('Adjust the flight settings or try a simulated flight.', { exact: true }).waitFor();
   assert.equal(await selector.inputValue(), 'flyitalyadsb');
 
-  console.log('Verified publishing and recovery, both data sources, shared flight labels, airline logo fallback and font selection.');
+  const menuUrl = otherEditor.getByLabel('Menu URL');
+  assert.equal(await menuUrl.inputValue(), defaultMenu);
+  await menuUrl.fill('http://menu.example/drinks');
+  await otherEditor.getByText('Enter an HTTPS URL without sign-in details.').waitFor();
+  assert.equal(await otherPublish.isDisabled(), true);
+  await menuUrl.fill(replacementMenu);
+  await otherPublish.click();
+  await otherEditor.getByText('Settings published.', { exact: true }).waitFor();
+  await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
+  await projector.reload();
+  await menuFrame.getByRole('heading', { name: 'Replacement menu' }).waitFor();
+  await otherEditor.getByRole('button', { name: 'Restore Sample menu' }).click();
+  assert.equal(await menuUrl.inputValue(), defaultMenu);
+  await otherPublish.click();
+  await otherEditor.getByText('Settings published.', { exact: true }).waitFor();
+  await projector.reload();
+  await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
+  assert.deepEqual(errors, []);
+
+  console.log('Verified menu defaults and changes, publishing and recovery, both data sources, flight labels, and font selection.');
 } finally {
   await browser.close();
 }

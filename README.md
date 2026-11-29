@@ -24,7 +24,7 @@ You need Git, Node.js 22.13 or newer, and access to create Workers and D1 databa
    npx wrangler d1 migrations apply DB --remote && npm run deploy
    ```
 
-4. **Verify the install.** Open `/api/settings` on the Worker URL. A fresh install returns JSON with `revision: 0` and `publishedAt: null`. Open `/control`, select a test aircraft, and click **Freeze at centre**. Change opacity, click **Publish Changes**, then reload the editor and confirm the value persisted. Open `/sample` for the projector. A fresh installation starts with live tracking off, so the projector stays idle during this test.
+4. **Verify the install.** Open `/api/settings` on the Worker URL. A fresh install returns JSON with `revision: 0` and `publishedAt: null`. Open `/sample` and confirm it displays the Sample Cargo menu. Open `/control`, select a test aircraft, and click **Freeze at centre**. Change opacity, click **Publish Changes**, then reload the editor and confirm the value persisted. Live tracking starts off, so the projector shows the menu during this test.
 
 ### Troubleshoot an install
 
@@ -50,7 +50,8 @@ The optional ADSBDB standing-route fallback for adsb.lol is off by default. Enab
 ## Use the display
 
 - **`/control`** lets staff adjust the plane, preview simulated flights, and publish. The editor is public. Anyone with the URL can publish.
-- **`/sample`** is the passive 4:3 display. Open it in fullscreen or kiosk mode. Refresh the projector page after publishing to apply the latest settings.
+- **`/sample`** is the main 4:3 display and the homepage redirects to it. The Sample Cargo menu fills the display, with live flyovers layered above it when tracking is enabled. Open it in fullscreen or kiosk mode.
+- **Projector menu → Menu URL** in `/control` lets staff use another HTTPS page that permits embedding. **Restore Sample menu** brings back the default URL. Click **Publish Changes** and refresh `/sample` to apply the change.
 - **Site updated** shows the deployed build. **Settings published** shows the last confirmed staff save. Both use Sydney time.
 
 If a settings read fails on refresh, the projector uses the last settings saved in this browser. For feed or timing problems, turn off tracking, publish, and refresh the projector. For timing calibration, open `/sample?diagnostics=1` on the projector and run `overheadDiagnostics.export()` in its browser console before leaving the page. This retains up to 200 timing events in memory. Save `/api/settings` as JSON to keep a reference copy of known-good settings.

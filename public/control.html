@@ -31,8 +31,20 @@
       </div>
     </div>
     <main class="workspace">
-      <aside class="sidebar" aria-label="Flight settings">
+      <aside class="sidebar" aria-label="Display settings">
         <fieldset id="flight-controls" disabled>
+          <details class="settings-block" open>
+            <summary>Projector menu</summary>
+            <div class="settings-content">
+              <label>Menu URL
+                <input id="menu-url" type="url" required spellcheck="false"
+                  aria-describedby="menu-url-hint menu-url-error" />
+              </label>
+              <p id="menu-url-hint">Use an HTTPS page that allows embedding. Publish and refresh the projector to apply it.</p>
+              <p id="menu-url-error" role="status" hidden>Enter an HTTPS URL without sign-in details.</p>
+              <button id="reset-menu-url" type="button">Restore Sample menu</button>
+            </div>
+          </details>
           <details class="settings-block" open>
             <summary>Plane shadow</summary>
             <div class="settings-content">
