@@ -1,4 +1,4 @@
-import { cleanConfig, validSettings } from '../public/config.js';
+import { cleanConfig, normalizeMenuUrl, validSettings } from '../public/config.js';
 
 const limit = 16 * 1024;
 const headers = { 'Cache-Control': 'no-store' };
@@ -36,10 +36,10 @@ async function readBody(request) {
   }
 }
 
-function record(row) {
+function record(row, origin) {
   return {
     revision: row.revision,
-    settings: cleanConfig(JSON.parse(row.settings)),
+    settings: cleanConfig(JSON.parse(row.settings), origin),
     publishedAt: row.published_at
   };
 }
@@ -55,7 +55,8 @@ export async function settingsResponse(request, env, origin) {
     const { body, error } = await readBody(request);
     if (error) return error;
     if (!body || !Number.isSafeInteger(body.baseRevision) || body.baseRevision < 0 ||
-        !validSettings(body.settings) || Object.keys(body).length !== 2) {
+        !validSettings(body.settings) || Object.keys(body).length !== 2 ||
+        (body.settings.menuUrl !== undefined && !normalizeMenuUrl(body.settings.menuUrl, origin))) {
       return reply({ error: 'Invalid flight settings or revision' }, 400);
     }
 
@@ -74,14 +75,14 @@ export async function settingsResponse(request, env, origin) {
          WHERE id = 1 AND revision = ?
          RETURNING revision, settings, published_at`
       ).bind(JSON.stringify(cleanConfig(body.settings)), new Date().toISOString(), body.baseRevision).first();
-      return updated ? reply(record(updated)) : reply(record(await env.DB.prepare(select).first()), 409);
+      return updated ? reply(record(updated, origin)) : reply(record(await env.DB.prepare(select).first(), origin), 409);
     } catch {
       return reply({ error: 'Settings storage is temporarily unavailable' }, 503);
     }
   }
 
   try {
-    return reply(record(await env.DB.prepare(select).first()));
+    return reply(record(await env.DB.prepare(select).first(), origin));
   } catch {
     return reply({ error: 'Settings storage is temporarily unavailable' }, 503);
   }

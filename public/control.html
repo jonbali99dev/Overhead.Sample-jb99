@@ -41,7 +41,7 @@
                   aria-describedby="menu-url-hint menu-url-error" />
               </label>
               <p id="menu-url-hint">Use an HTTPS page that allows embedding. Publish and refresh the projector to apply it.</p>
-              <p id="menu-url-error" role="status" hidden>Enter an HTTPS URL without sign-in details.</p>
+              <p id="menu-url-error" role="status" hidden>Enter an HTTPS URL on a different site without sign-in details.</p>
               <button id="reset-menu-url" type="button">Restore Sample menu</button>
             </div>
           </details>
@@ -155,11 +155,10 @@
             </div>
           </details>
           <details class="settings-block" open>
-            <summary>Live flights</summary>
+            <summary>Flights</summary>
             <div class="settings-content">
               <label class="switch"
-                ><input data-setting="live" type="checkbox" /> Enable
-                tracking</label
+                ><input data-setting="live" type="checkbox" /> Show live flights</label
               >
               <label>Flight data source
                 <select data-setting="flightProvider">
@@ -238,16 +237,30 @@
             </div>
           </details>
         </fieldset>
+        <details class="settings-block">
+          <summary>Troubleshooting</summary>
+          <div class="settings-content">
+            <p>If the menu video is still, try clicking it. For hands-free playback, turn on muted autoplay and loop in Cargo.</p>
+            <p>After publishing, refresh the projector to load the settings.</p>
+            <label class="switch"><input id="flight-logging" type="checkbox" /> Flight logging (local)</label>
+            <p>Turn this on in the browser running the projector. The flight log stays in that browser.</p>
+            <button id="export-log" type="button">Download flight log</button>
+            <p id="flight-log-status" role="status" hidden></p>
+          </div>
+        </details>
       </aside>
       <section class="preview-area">
         <div class="preview-heading">
-          <h1>Flight preview</h1>
+          <h1>Projector preview</h1>
           <a class="button" href="/sample" target="_blank" rel="noopener"
             >Open projector</a
           >
         </div>
         <div class="canvas-wrap">
           <div class="stage" id="stage">
+            <iframe class="projector-menu" id="preview-menu" title="Projector menu preview"
+              sandbox="allow-scripts allow-same-origin" allow="autoplay; encrypted-media; fullscreen"
+              referrerpolicy="strict-origin-when-cross-origin"></iframe>
             <div class="flyover" id="flyover" hidden></div>
             <small class="attribution" id="attribution" hidden></small>
           </div>

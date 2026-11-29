@@ -1,5 +1,7 @@
 import { aircraftModelCode, cleanConfig, defaults, planeSizeFor } from './flight.js';
 import { menuUrlMaxLength, normalizeMenuUrl } from './config.js';
+import { flightLoggingEnabled, readFlightLog, setFlightLogging } from './diagnostics.js';
+import { showMenu } from './menu.js';
 import { createFlyover } from './flyover.js';
 import { deployment } from './deployment.js';
 import { loadSettings, parseRecord } from './settings-client.js';
@@ -10,6 +12,7 @@ const fields = [...document.querySelectorAll('[data-setting]')];
 const outputs = [...document.querySelectorAll('[data-output]')];
 const publishButton = byId('save-settings');
 const menuField = byId('menu-url');
+const previewMenu = byId('preview-menu');
 menuField.maxLength = menuUrlMaxLength;
 const freezeButton = byId('freeze');
 const typeSelect = byId('demo-aircraft');
@@ -59,6 +62,7 @@ function syncDraft() {
   }
   for (const output of outputs) output.textContent = draft[output.dataset.output];
   byId('flyitaly-key-hint').hidden = draft.flightProvider !== 'flyitalyadsb';
+  if (document.activeElement !== menuField) showMenu(previewMenu, draft.menuUrl);
   flyover.setSettings(draft);
   syncModelSize();
 }
@@ -161,14 +165,17 @@ function resolveConflict(keepDraft) {
 }
 
 menuField.addEventListener('input', () => {
-  const menuUrl = normalizeMenuUrl(menuField.value);
+  const menuUrl = normalizeMenuUrl(menuField.value, location.origin);
   menuField.setCustomValidity(menuUrl ? '' : 'Enter a valid HTTPS menu URL.');
   byId('menu-url-error').hidden = Boolean(menuUrl);
   if (menuUrl) stage({ ...draft, menuUrl });
   else updateControls();
 });
 menuField.addEventListener('blur', () => {
-  if (menuField.validity.valid) menuField.value = draft.menuUrl;
+  if (menuField.validity.valid) {
+    menuField.value = draft.menuUrl;
+    showMenu(previewMenu, draft.menuUrl);
+  }
 });
 byId('reset-menu-url').addEventListener('click', () => {
   syncMenuField(defaults.menuUrl);
@@ -216,6 +223,29 @@ freezeButton.addEventListener('click', () => {
     flyover.stop();
     freezeButton.textContent = 'Freeze at centre';
   } else demo(true, true);
+});
+
+const logging = byId('flight-logging');
+const loggingStatus = byId('flight-log-status');
+const syncLogging = () => { logging.checked = flightLoggingEnabled(); };
+syncLogging();
+window.addEventListener('storage', syncLogging);
+logging.addEventListener('change', () => {
+  loggingStatus.hidden = setFlightLogging(logging.checked);
+  loggingStatus.textContent = 'This browser could not save the logging preference.';
+  syncLogging();
+});
+byId('export-log').addEventListener('click', () => {
+  const entries = readFlightLog();
+  loggingStatus.hidden = Boolean(entries.length);
+  loggingStatus.textContent = 'No flights have been logged in this browser yet.';
+  if (!entries.length) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'overhead-flight-log.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 byId('retry-settings').addEventListener('click', initialize);

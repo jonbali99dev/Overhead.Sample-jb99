@@ -39,12 +39,12 @@ const inRange = (value, min, max) => Number.isFinite(value) && value >= min && v
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const menuUrlMaxLength = 2048;
 
-export function normalizeMenuUrl(value) {
+export function normalizeMenuUrl(value, excludedOrigin) {
   if (typeof value !== 'string' || value.length > menuUrlMaxLength ||
       !/^https:\/\//i.test(value.trim())) return;
   try {
     const url = new URL(value.trim());
-    if (url.protocol === 'https:' && !url.username && !url.password && url.href.length <= menuUrlMaxLength) {
+    if (url.protocol === 'https:' && url.origin !== excludedOrigin && !url.username && !url.password && url.href.length <= menuUrlMaxLength) {
       return url.href;
     }
   } catch {
@@ -69,9 +69,9 @@ const sizeMaps = {
   aircraftSizes: aircraftModelCode
 };
 
-export function cleanConfig(raw = {}) {
+export function cleanConfig(raw = {}, excludedMenuOrigin) {
   const settings = { ...defaults };
-  settings.menuUrl = normalizeMenuUrl(raw.menuUrl) ?? defaults.menuUrl;
+  settings.menuUrl = normalizeMenuUrl(raw.menuUrl, excludedMenuOrigin) ?? defaults.menuUrl;
   for (const [key, [min, max]] of Object.entries(numericSettings)) {
     const value = key === 'altitudeMeters' && raw[key] === undefined ? metresFromFeet(raw.altitude) : raw[key];
     if (Number.isFinite(value)) settings[key] = clamp(value, min, max);

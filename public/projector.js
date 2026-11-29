@@ -2,6 +2,7 @@ import { cleanConfig } from './config.js';
 import { createFlyover } from './flyover.js';
 import { clearFeedDiagnostic, recordTracking } from './diagnostics.js';
 import { loadSettings, readCached } from './settings-client.js';
+import { showMenu } from './menu.js';
 import { candidates } from './tracking.js';
 
 const settingsKey = 'overhead-sample-published';
@@ -158,7 +159,7 @@ async function initialize() {
   } catch {
     // Keep the last confirmed settings if the read fails.
   }
-  document.getElementById('projector-menu').src = config.menuUrl;
+  showMenu(document.getElementById('projector-menu'), config.menuUrl);
   settingsLoaded = true;
   startFlightTracking();
 }
