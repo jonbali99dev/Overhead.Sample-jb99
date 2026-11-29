@@ -61,7 +61,7 @@ export const defaults = Object.freeze({
   fontFamily: 'auto',
   planeSizes: Object.freeze({}),
   aircraftSizes: Object.freeze({}),
-  live: false
+  live: true
 });
 
 const sizeMaps = {
@@ -85,7 +85,7 @@ export function cleanConfig(raw = {}, excludedMenuOrigin) {
   for (const [key, options] of Object.entries(optionSettings)) {
     if (options.includes(raw[key])) settings[key] = raw[key];
   }
-  settings.live = raw.live === true;
+  if (typeof raw.live === 'boolean') settings.live = raw.live;
   return settings;
 }
 

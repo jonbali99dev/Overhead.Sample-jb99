@@ -33,7 +33,8 @@ Use the default Workers Builds environment. The repo requires Node.js 22.13 or l
 
 1. If using a provider key, open the Worker in Cloudflare and add it as a **Secret** under **Settings → Variables and Secrets**. Use the name from the table below. [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 2. On the Overhead home page, click **Open controls**, then select the provider under **Flights → Flight data source**.
-3. Turn on **Show live flights**, publish, and refresh the projector. Leave it visible and check the timing against a real flight at the café.
+3. **Plane shadow → Enable Overhead** is on by default. If it is off, turn it on. Click **Publish Changes** if you edited any settings.
+4. Open or refresh the projector. Leave it visible and check the timing against a real flight at the café.
 
 | Provider | Secret name | Allowance |
 | --- | --- | --- |
@@ -60,7 +61,7 @@ Budget up to **360 position requests per visible screen per hour**. adsb.lol may
 
 ### Flights are missing or mistimed
 
-1. Check **Show live flights** and the provider key, then publish and refresh the projector.
+1. Check **Plane shadow → Enable Overhead** and the provider key. Publish any changes and refresh the projector.
 2. On the same device and browser profile as the projector, open **Controls → Troubleshooting** and turn on **Flight logging (local)**. Leave the projector visible.
 3. After a pass, choose **Download flight log** from the same section. Allow up to ten seconds for new entries to appear. The log stays in that browser, and turning it on applies immediately without publishing.
 

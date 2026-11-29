@@ -16,7 +16,7 @@
 ## Scope and product decisions
 
 - Keep live flight detection, projected pass timing, direction, shadow silhouettes, flight labels, reduced-motion behavior, source attribution, and an editor-only simulated flight. Use Marrickville's existing coordinates, −33.912661 and 151.166547, and retain the original east-facing direction defaults. Keep the site's coordinates fixed in this single-venue port.
-- Staff can toggle live tracking, tune the flight trigger and appearance, preview changes locally and explicitly publish. Start with a locally verifiable simulated flight and an uninitialized live switch set to off. Enable live tracking during launch after calibration.
+- Staff can control live tracking with **Enable Overhead**, tune the flight trigger and appearance, preview changes locally and explicitly publish. Live tracking defaults to on. Use a simulated flight to check the display during calibration.
 - Serve the editor at `/control` and the passive fullscreen-ready projector at `/sample`. Serve a two-link home page at `/`. Exclude Metro, clocks, document layouts, direct media uploads and media management. The embedded Cargo page can include video. This flight-only cut needs one D1 database and zero R2 buckets.
 - Keep the staff editor public and account-free as requested. Anyone with the URL can publish valid settings. Same-origin checks and validation limit how the API can be used and leave direct public access in place. Confirm Sample accepts this before a public launch.
 - Show **Site updated** and **Settings published** on the editor, formatted in `Australia/Sydney`. The first comes from the deployed build timestamp and commit, and the second from the last successful D1 write. Keep the passive display clear of release information during flyovers.
@@ -52,7 +52,7 @@
 - [ ] Inspect the destination Git state and read the original `AGENTS.md`, README, `DESIGN.md` and `docs/handoffs/overhead-overview.md`. Use the full source commit `ffab129e0a53b72e5dd23ebeeb1a5a5124ed1825`; record a different baseline only if deliberately chosen and retested.
 - [ ] In an isolated clone of the original, run `npm ci`, `npm test`, and `npm run build`. The reference run passed 60 tests and the build. Record the actual run and retain the source checkout for comparison.
 - [ ] Extract the flight modules and assets listed above. Use `public/app.js`, `public/index.html` and `public/projector.html` as references for the polling loop, demo controls and animation. Preserve relevant coverage from `test/aircraft.test.js`, `test/flight.test.js` and `test/tracking.test.js`. Check fixture imports, including any use of `lib/tracking.js`, before dropping duplicate modules.
-- [ ] Keep the original sanitization ranges for the retained flight fields. Test that fresh defaults are fixed to Marrickville with live tracking disabled and that unrelated upstream fields are absent from the public settings shape.
+- [ ] Keep the original sanitization ranges for the retained flight fields. Test that fresh defaults are fixed to Marrickville with live tracking enabled, that a published off setting is preserved, and that unrelated upstream fields are absent from the public settings shape.
 - [ ] Run `npm test` and record the imported coverage before proceeding.
 
 ## 2. Stand up the Worker and flight APIs

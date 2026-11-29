@@ -26,7 +26,7 @@ function fixture(t) {
   return { db, request, publish };
 }
 
-test('new venues use fixed Marrickville coordinates and start with live tracking off', async t => {
+test('new venues use fixed Marrickville coordinates and start with live tracking on', async t => {
   const { request } = fixture(t);
   const response = await request('/api/settings');
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
@@ -35,10 +35,17 @@ test('new venues use fixed Marrickville coordinates and start with live tracking
   assert.equal(publishedAt, null);
   assert.equal(settings.lat, -33.912661);
   assert.equal(settings.lon, 151.166547);
-  assert.equal(settings.live, false);
+  assert.equal(settings.live, true);
   for (const key of ['metro', 'clockEnabled', 'mediaId', 'source', 'youtube']) {
     assert.equal(Object.hasOwn(settings, key), false);
   }
+});
+
+test('a published disabled Overhead stays off when read back', async t => {
+  const { request, publish } = fixture(t);
+  const response = await publish({ live: false }, 0);
+  assert.equal(response.status, 200);
+  assert.equal((await (await request('/api/settings')).json()).settings.live, false);
 });
 
 test('only one concurrent publication can update a revision', async t => {

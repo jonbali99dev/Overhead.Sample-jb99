@@ -47,6 +47,13 @@ try {
   }
 
   await projector.clock.install();
+  await projector.addInitScript(() => {
+    if (window !== window.top || location.pathname !== '/sample') return;
+    const key = 'overhead-sample-published';
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify({ revision: 0, settings: { live: false }, publishedAt: null }));
+    }
+  });
   let feed = 'empty';
   let reads = 0;
   let routeLookups = 0;
@@ -72,11 +79,14 @@ try {
   const home = await browser.newPage();
   await home.goto(origin + '/');
   assert.equal(new URL(home.url()).pathname, '/');
+  assert.equal(await home.getByRole('heading', { name: 'Overhead', exact: true }).count(), 1);
+  assert.equal(await home.getByText("jonbali99's legacy", { exact: true }).count(), 1);
   assert.equal(await home.getByRole('link').count(), 2);
   assert.equal(await home.getByRole('link', { name: 'Open projector' }).getAttribute('href'), '/sample');
   assert.equal(await home.getByRole('link', { name: 'Open controls' }).getAttribute('href'), '/control');
   await home.close();
 
+  const startsLiveByDefault = projector.waitForRequest('**/api/aircraft');
   await Promise.all([editor.goto(origin + '/control'), otherEditor.goto(origin + '/control'),
     projector.goto(origin + '/sample'), projectorEditor.goto(origin + '/control')]);
   assert.equal(await projector.evaluate(() => typeof window.overheadDiagnostics), 'undefined');
@@ -89,6 +99,7 @@ try {
   assert.equal(await editor.locator('#flight-logging').isChecked(), false);
   await projectorEditor.close();
   await projector.bringToFront();
+  await startsLiveByDefault;
   const publish = editor.getByRole('button', { name: 'Publish Changes' });
   const otherPublish = otherEditor.getByRole('button', { name: 'Publish Changes' });
   await editor.getByText('No settings published yet').waitFor();
@@ -119,10 +130,52 @@ try {
   });
   assert.equal(await projector.evaluate(() => document.fullscreenElement?.className), 'projection');
   await projector.evaluate(() => document.exitFullscreen());
-  const mobile = await browser.newPage({ viewport: { width: 375, height: 667 } });
-  await mobile.goto(origin + '/control');
-  assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 375);
-  await mobile.close();
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 375, height: 667 },
+    { width: 667, height: 375 }
+  ]) {
+    const layout = await browser.newPage({ viewport });
+    await layout.route(defaultMenu, route => route.fulfill({ body: '<h1>Menu</h1>' }));
+    await layout.goto(origin + '/control');
+    await layout.getByText('Adjust the flight settings or try a simulated flight.', { exact: true }).waitFor();
+    const settings = layout.getByRole('complementary', { name: 'Display settings' });
+    const stage = layout.locator('#stage');
+    const initialStage = await stage.boundingBox();
+    const settingsBox = await settings.boundingBox();
+    const preview = await layout.locator('.preview-frame').boundingBox();
+    const settingsCard = await settings.locator('.settings-block').first().boundingBox();
+    const canvas = await layout.locator('.canvas-wrap').boundingBox();
+    assert.equal(await layout.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+    assert.ok(initialStage.y >= 0 && initialStage.y + initialStage.height <= viewport.height);
+    assert.ok(Math.abs(initialStage.width / initialStage.height - 4 / 3) < 0.01);
+    if (viewport.width <= 720) {
+      assert.ok(initialStage.y + initialStage.height <= settingsBox.y);
+      assert.equal(preview.x, settingsCard.x);
+      assert.equal(preview.width, settingsCard.width);
+      if (viewport.height > 480) assert.ok(initialStage.width > viewport.width * 0.88);
+    } else {
+      assert.ok(initialStage.x >= settingsBox.x + settingsBox.width);
+      assert.equal(initialStage.width, canvas.width);
+      assert.equal(initialStage.height, canvas.height);
+    }
+    assert.deepEqual(await settings.locator('.settings-block[open] > summary').allTextContents(), ['Plane shadow']);
+    assert.equal(await layout.getByRole('switch', { name: 'Enable Overhead' }).isChecked(), true);
+    assert.equal(await layout.locator('header #site-updated').count(), 1);
+    assert.equal(await layout.locator('footer #settings-published').count(), 1);
+    assert.equal(await layout.locator('footer #site-commit').count(), 1);
+
+    await settings.locator('summary').first().hover();
+    await layout.mouse.wheel(0, 400);
+    await layout.waitForFunction(() => document.querySelector('.sidebar').scrollTop > 0 || window.scrollY > 0);
+    assert.deepEqual(await stage.boundingBox(), initialStage, 'the preview stays put while settings scroll');
+    assert.ok(await settings.evaluate(element => element.scrollTop > 0));
+    await settings.locator('[data-setting="opacity"]').press('ArrowLeft');
+    assert.deepEqual(await stage.boundingBox(), initialStage, 'the preview stays put when settings change');
+    await settings.getByText('Troubleshooting', { exact: true }).scrollIntoViewIfNeeded();
+    assert.deepEqual(await stage.boundingBox(), initialStage);
+    await layout.close();
+  }
 
   await editor.getByRole('button', { name: 'Freeze at centre' }).click();
   await editor.getByText('Simulated flight', { exact: true }).waitFor();
@@ -148,10 +201,13 @@ try {
   await editor.getByRole('button', { name: 'Test outbound' }).click();
   assert.equal(await editor.locator('.plane-shadow.reverse').count(), 1);
   assert.equal(await editor.locator('.airline-badge').textContent(), 'VA');
-  const live = editor.getByRole('checkbox', { name: 'Show live flights' });
-  await live.check();
+  const live = editor.getByRole('switch', { name: 'Enable Overhead' });
+  assert.equal(await live.isChecked(), true);
+  await live.uncheck();
+  assert.equal(await publish.isEnabled(), true);
   assert.equal((await (await editor.request.get(origin + '/api/settings')).json()).revision, 0);
-  await otherEditor.getByRole('checkbox', { name: 'Show live flights' }).check();
+  await live.check();
+  await editor.locator('[data-setting="planeSize"]').press('ArrowRight');
   const otherOpacity = otherEditor.locator('[data-setting="opacity"]');
   await otherOpacity.press('ArrowLeft');
   const buildTime = await editor.locator('#site-updated').getAttribute('datetime');
@@ -253,6 +309,7 @@ try {
   assert.equal((await (await afterReload).json()).revision, 2);
 
   const selector = otherEditor.getByLabel('Flight data source');
+  await otherEditor.getByText('Flights', { exact: true }).click();
   assert.equal(await selector.inputValue(), 'adsb.lol');
   await selector.selectOption('flyitalyadsb');
   assert.equal((await (await otherEditor.request.get(origin + '/api/settings')).json()).settings.flightProvider, 'adsb.lol');
@@ -281,9 +338,11 @@ try {
   assert.equal(routeLookups, previousLookups);
   await otherEditor.reload();
   await otherEditor.getByText('Adjust the flight settings or try a simulated flight.', { exact: true }).waitFor();
+  await otherEditor.getByText('Flights', { exact: true }).click();
   assert.equal(await selector.inputValue(), 'flyitalyadsb');
 
   const menuUrl = otherEditor.getByLabel('Menu URL');
+  await otherEditor.getByText('Projector menu', { exact: true }).click();
   assert.equal(await menuUrl.inputValue(), defaultMenu);
   await menuUrl.fill('http://menu.example/drinks');
   await otherEditor.getByText('Enter an HTTPS URL on a different site without sign-in details.').waitFor();

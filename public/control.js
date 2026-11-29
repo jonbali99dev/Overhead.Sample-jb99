@@ -20,16 +20,19 @@ const customType = byId('custom-aircraft');
 const timestampFormat = new Intl.DateTimeFormat('en-AU', {
   dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Australia/Sydney'
 });
+const updateFormat = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney'
+});
 
 let draft = cleanConfig(defaults);
 let published;
 let conflict;
 let saving = false;
 
-function setTime(element, stamp, placeholder) {
+function setTime(element, stamp, placeholder, format = timestampFormat) {
   if (stamp) element.dateTime = stamp;
   else element.removeAttribute('datetime');
-  element.textContent = stamp ? timestampFormat.format(new Date(stamp)) : placeholder;
+  element.textContent = stamp ? format.format(new Date(stamp)) : placeholder;
 }
 
 function status(message, error = false) {
@@ -203,9 +206,14 @@ for (const field of fields) {
   });
 }
 
+function updateFreezeButton(frozen) {
+  freezeButton.textContent = frozen ? 'Clear preview' : 'Freeze at centre';
+  freezeButton.classList.toggle('primary', frozen);
+}
+
 function demo(arriving, freeze = false) {
   flyover.demo(arriving, chosenModel(), freeze);
-  freezeButton.textContent = freeze ? 'Clear preview' : 'Freeze at centre';
+  updateFreezeButton(freeze);
 }
 
 for (const field of [typeSelect, customType]) field.addEventListener('input', () => {
@@ -221,7 +229,7 @@ byId('demo-out').addEventListener('click', () => demo(false));
 freezeButton.addEventListener('click', () => {
   if (flyover.frozen) {
     flyover.stop();
-    freezeButton.textContent = 'Freeze at centre';
+    updateFreezeButton(false);
   } else demo(true, true);
 });
 
@@ -252,8 +260,9 @@ byId('retry-settings').addEventListener('click', initialize);
 byId('keep-edits').addEventListener('click', () => resolveConflict(true));
 byId('use-published').addEventListener('click', () => resolveConflict(false));
 publishButton.addEventListener('click', publish);
-setTime(byId('site-updated'), deployment.builtAt, 'Build time unavailable');
+setTime(byId('site-updated'), deployment.builtAt, 'Unavailable', updateFormat);
 byId('site-commit').textContent = deployment.commit?.slice(0, 8) || '';
+byId('site-release').hidden = !deployment.commit;
 syncMenuField();
 syncDraft();
 initialize();

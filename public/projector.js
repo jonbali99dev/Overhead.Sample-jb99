@@ -8,7 +8,8 @@ import { candidates } from './tracking.js';
 const settingsKey = 'overhead-sample-published';
 const cached = readCached(settingsKey);
 const cachedRevision = Number.isSafeInteger(cached?.revision) ? cached.revision : -1;
-let config = cleanConfig(cached?.settings);
+// Revision zero represents the defaults from the installed version.
+let config = cleanConfig(cachedRevision > 0 ? cached.settings : undefined);
 
 const routes = new Map();
 const pendingRoutes = new Set();
@@ -151,7 +152,7 @@ function stopFlightTracking() {
 async function initialize() {
   try {
     const record = await loadSettings();
-    if (record.revision > cachedRevision) {
+    if (record.revision >= cachedRevision) {
       config = record.settings;
       flyover.setSettings(config);
       try { localStorage.setItem(settingsKey, JSON.stringify(record)); } catch {}
