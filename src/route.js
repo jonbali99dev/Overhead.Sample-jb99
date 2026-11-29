@@ -33,7 +33,7 @@ export async function routeResponse(
       `https://api.adsb.lol/api/0/route/${callsign}/${lat.toFixed(3)}/${lon.toFixed(3)}`,
       {
         signal: AbortSignal.timeout(3500),
-        redirect: "error",
+        redirect: "manual",
         headers: apiKey ? { "x-api-key": apiKey } : {},
       },
     );
@@ -48,7 +48,7 @@ export async function routeResponse(
         `https://api.adsbdb.com/v0/callsign/${callsign}`,
         {
           signal: AbortSignal.timeout(5000),
-          redirect: "error",
+          redirect: "manual",
         },
       );
       if (response.ok)
