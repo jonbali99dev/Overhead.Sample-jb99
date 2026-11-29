@@ -24,7 +24,6 @@ try {
         ? route.fulfill({ body: testLogo, contentType: 'image/png' })
         : route.fulfill({ status: 404 })
     ));
-    await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.route('https://type.cargo.site/**', route => route.abort());
   }
   for (const page of [editor, otherEditor, projector]) {
@@ -85,6 +84,7 @@ try {
   await qantasLogo.waitFor();
   const font = editor.getByLabel('Flight label font');
   await editor.getByText('Display font', { exact: true }).click();
+  assert.equal(await font.locator('option[value="nunito"]').count(), 0);
   await font.selectOption('georgia');
   assert.match(await editor.locator('.flight-label').evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
   await font.selectOption('auto');

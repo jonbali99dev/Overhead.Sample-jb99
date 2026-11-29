@@ -22,7 +22,7 @@ function fixture(t) {
     method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
     body: JSON.stringify({ baseRevision, settings })
   });
-  return { request, publish };
+  return { db, request, publish };
 }
 
 test('new venues use fixed Marrickville coordinates and start with live tracking off', async t => {
@@ -97,6 +97,16 @@ test('publishing stores the selected data source and font, with legacy defaults'
   const saved = await (await request('/api/settings')).json();
   assert.equal(saved.settings.flightProvider, 'flyitalyadsb');
   assert.equal(saved.settings.fontFamily, 'georgia');
+});
+
+test('saved Nunito settings fall back to the default font', async t => {
+  const { db, request } = fixture(t);
+  db.prepare('UPDATE venue_settings SET settings = ?, revision = 1 WHERE id = 1')
+    .run(JSON.stringify({ fontFamily: 'nunito', live: true }));
+  const { settings, revision } = await (await request('/api/settings')).json();
+  assert.equal(settings.fontFamily, 'auto');
+  assert.equal(settings.live, true);
+  assert.equal(revision, 1);
 });
 
 test('the Worker rejects an unknown provider and uses the FlyItalyADSB secret independently', async t => {

@@ -5,7 +5,6 @@ export const venue = Object.freeze({ lat: -33.912661, lon: 151.166547 });
 export const flightProviders = Object.freeze(['adsb.lol', 'flyitalyadsb']);
 const displayFonts = {
   diatype: '"Diatype Variable", Arial, sans-serif',
-  nunito: '"Nunito Sans", Arial, sans-serif',
   arial: 'Arial, Helvetica, sans-serif',
   georgia: 'Georgia, serif',
   mono: '"Courier New", monospace'
