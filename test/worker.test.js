@@ -10,6 +10,7 @@ function fixture(t) {
   t.after(() => db.close());
   db.exec(readFileSync(new URL('../migrations/0001_settings.sql', import.meta.url), 'utf8'));
   const env = {
+    ASSETS: { fetch: request => new Response(new URL(request.url).pathname) },
     DB: {
       prepare(sql) {
         const statement = db.prepare(sql);
@@ -57,7 +58,7 @@ test('invalid writes leave the published record intact', async t => {
   const { request, publish } = fixture(t);
   assert.equal((await publish({ live: true }, 0, 'https://other.example')).status, 403);
   assert.equal((await publish({ live: true }, 0, '')).status, 403);
-  for (const settings of [{ radius: 100 }, { lat: 0 }, { live: 'true' }, { html: '<p>' }, { aircraftSizes: { '': 100 } }]) {
+  for (const settings of [{ radius: 100 }, { lat: 0 }, { live: 'true' }, { flightLogging: true }, { menuUrl: base + '/control' }, { html: '<p>' }, { aircraftSizes: { '': 100 } }]) {
     assert.equal((await publish(settings, 0)).status, 400);
   }
   for (const [body, status] of [['{', 400], [' '.repeat(16385), 413]]) {
@@ -73,9 +74,12 @@ test('invalid writes leave the published record intact', async t => {
   assert.equal((await (await request('/api/settings')).json()).revision, 0);
 });
 
-test('routing redirects the homepage and returns 404 for unknown APIs', async t => {
+test('routing serves the homepage without redirecting and returns 404 for unknown APIs', async t => {
   const { request } = fixture(t);
-  assert.equal((await request('/')).headers.get('Location'), base + '/sample');
+  const home = await request('/');
+  assert.equal(home.status, 200);
+  assert.equal(await home.text(), '/index.html');
+  assert.equal(await (await request('/controls')).text(), '/control.html');
   assert.equal((await request('/api/unknown')).status, 404);
   assert.equal((await request('/api/settings', { method: 'PUT' })).status, 405);
 });
@@ -148,4 +152,14 @@ test('the Worker rejects an unknown provider and uses the FlyItalyADSB secret in
   });
   assert.equal(response.status, 200);
   assert.equal(called, true);
+});
+
+test('a saved menu URL from the Worker itself falls back to the Cargo menu on read', async t => {
+  const { db, request, publish } = fixture(t);
+  db.prepare('UPDATE venue_settings SET settings = ?, revision = 1 WHERE id = 1')
+    .run(JSON.stringify({ menuUrl: base + '/control', live: true }));
+  const { revision, settings } = await (await request('/api/settings')).json();
+  assert.equal(settings.menuUrl, 'https://sampleroastery.cargo.site/');
+  assert.equal(settings.live, true);
+  assert.equal((await publish({ ...settings, opacity: 79 }, revision)).status, 200);
 });

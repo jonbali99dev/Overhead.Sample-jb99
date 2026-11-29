@@ -17,7 +17,7 @@
 
 - Keep live flight detection, projected pass timing, direction, shadow silhouettes, flight labels, reduced-motion behavior, source attribution, and an editor-only simulated flight. Use Marrickville's existing coordinates, −33.912661 and 151.166547, and retain the original east-facing direction defaults. Keep the site's coordinates fixed in this single-venue port.
 - Staff can toggle live tracking, tune the flight trigger and appearance, preview changes locally and explicitly publish. Start with a locally verifiable simulated flight and an uninitialized live switch set to off. Enable live tracking during launch after calibration.
-- Serve the editor at `/control` and the passive fullscreen-ready projector at `/sample`. Redirect `/` to `/sample`. Exclude Metro, clocks, document layouts, background uploads, YouTube, and media management. This flight-only cut needs one D1 database and zero R2 buckets.
+- Serve the editor at `/control` and the passive fullscreen-ready projector at `/sample`. Serve a two-link home page at `/`. Exclude Metro, clocks, document layouts, direct media uploads and media management. The embedded Cargo page can include video. This flight-only cut needs one D1 database and zero R2 buckets.
 - Keep the staff editor public and account-free as requested. Anyone with the URL can publish valid settings. Same-origin checks and validation limit how the API can be used and leave direct public access in place. Confirm Sample accepts this before a public launch.
 - Show **Site updated** and **Settings published** on the editor, formatted in `Australia/Sydney`. The first comes from the deployed build timestamp and commit, and the second from the last successful D1 write. Keep the passive display clear of release information during flyovers.
 - Keep Sample state, deploy configuration and credentials independent of the original Overhead production environment. Use isolated state in local development and staging. Never copy upstream production IDs, URLs, deploy workflows, secrets, or live settings.
@@ -94,7 +94,7 @@ The Sample repository builds and passes its flight, settings and Worker tests fr
 
 ## Port verification
 
-The port uses the specified Overhead commit `ffab129`. The source build and all 60 source tests passed before extraction. In the Sample checkout, all 38 Node tests passed, the build completed, and Wrangler bundled the Worker and static assets in a deployment dry run.
+The port uses the specified Overhead commit `ffab129`. The source build and all 60 source tests passed before extraction. In the Sample checkout, all 42 Node tests passed, the build completed, and Wrangler bundled the Worker and static assets in a deployment dry run.
 
 Local Wrangler and D1 tests verified publication across two editors, rejection of a stale draft and invalid input, and the same saved settings and timestamp after a Worker restart. Chromium verified fullscreen, the mobile editor, simulated flight isolation, projector updates, provider switching, font selection, airline badge fallback, reduced motion, and outage recovery. Flight data in the browser check used fixtures. The cloud workspace could not resolve the live flight provider for a smoke test.
 
@@ -103,3 +103,6 @@ The port adds an optional Sample-owned adsb.lol key and honors provider retry wi
 Production acceptance remains pending. It includes Sample-owned Cloudflare and D1 provisioning, provider access and quota, a production cache and publication check, and a real pass on the café hardware. [Operator and deployment guide](README.md)
 
 FlyItalyADSB is also selectable in the editor. It requires its own Worker secret and supplies estimated routes where available. Both providers feed the same aircraft renderer. [Provider setup](README.md#enable-live-flights)
+
+
+The home page links to the editor and projector. Both embed the same menu with autoplay and same-origin support for the external frame. Cargo controls video publishing, and the projector sees published settings on refresh. Local flight logging is opt-in per browser and exports up to 200 timing events without aircraft identifiers. See the [step-by-step install and video troubleshooting](README.md#install-on-cloudflare).

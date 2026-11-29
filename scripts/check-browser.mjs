@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright-core');
@@ -15,11 +16,21 @@ const browser = await chromium.launch({
 try {
   const editor = await browser.newPage();
   const otherEditor = await browser.newPage();
-  const projector = await browser.newPage({ reducedMotion: 'reduce' });
+  const projectorContext = await browser.newContext({ reducedMotion: 'reduce' });
+  const projector = await projectorContext.newPage();
+  const projectorEditor = await projector.context().newPage();
   const defaultMenu = 'https://sampleroastery.cargo.site/';
   const replacementMenu = 'https://menu.example/drinks';
-  for (const [url, label] of [[defaultMenu, 'Sample Cargo menu'], [replacementMenu, 'Replacement menu']]) {
-    await projector.route(url, route => route.fulfill({ contentType: 'text/html', body: `<h1>${label}</h1>` }));
+  const video = readFileSync(new URL('../test/fixtures/cargo-test.mp4', import.meta.url));
+  for (const page of [editor, otherEditor, projector, projectorEditor]) {
+    await page.route('https://video.example/clip', route => route.fulfill({ contentType: 'text/html', body:
+      '<video src="/cargo-test.mp4" autoplay muted loop playsinline></video>' }));
+    await page.route('https://video.example/cargo-test.mp4', route => route.fulfill({ contentType: 'video/mp4', body: video }));
+    for (const [url, label] of [[defaultMenu, 'Sample Cargo menu'], [replacementMenu, 'Replacement menu']]) {
+      await page.route(url, route => route.fulfill({ contentType: 'text/html', body:
+        `<h1>${label}</h1><iframe src="https://video.example/clip" allow="autoplay; encrypted-media" title="Embedded video"></iframe>
+         <script>document.body.dataset.originAvailable=String(window.origin === location.origin);</script>` }));
+    }
   }
   const errors = [];
   const testLogo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=', 'base64');
@@ -58,19 +69,44 @@ try {
     return route.continue();
   });
 
+  const home = await browser.newPage();
+  await home.goto(origin + '/');
+  assert.equal(new URL(home.url()).pathname, '/');
+  assert.equal(await home.getByRole('link').count(), 2);
+  assert.equal(await home.getByRole('link', { name: 'Open projector' }).getAttribute('href'), '/sample');
+  assert.equal(await home.getByRole('link', { name: 'Open controls' }).getAttribute('href'), '/control');
+  await home.close();
+
   await Promise.all([editor.goto(origin + '/control'), otherEditor.goto(origin + '/control'),
-    projector.goto(origin + '/sample')]);
-  await projector.evaluate(() => localStorage.setItem('overhead-sample-diagnostics', '[]'));
-  await projector.reload();
+    projector.goto(origin + '/sample'), projectorEditor.goto(origin + '/control')]);
   assert.equal(await projector.evaluate(() => typeof window.overheadDiagnostics), 'undefined');
-  assert.equal(await projector.evaluate(() => localStorage.getItem('overhead-sample-diagnostics')), null);
-  await projector.goto(origin + '/sample?diagnostics=1');
+  await projectorEditor.getByText('Troubleshooting', { exact: true }).click();
+  const localLogging = projectorEditor.getByRole('checkbox', { name: 'Flight logging (local)' });
+  assert.equal(await localLogging.isChecked(), false);
+  await localLogging.check();
+  await projector.waitForFunction(() => typeof window.overheadDiagnostics === 'object');
+  assert.equal((await (await editor.request.get(origin + '/api/settings')).json()).revision, 0);
+  assert.equal(await editor.locator('#flight-logging').isChecked(), false);
+  await projectorEditor.close();
+  await projector.bringToFront();
   const publish = editor.getByRole('button', { name: 'Publish Changes' });
   const otherPublish = otherEditor.getByRole('button', { name: 'Publish Changes' });
   await editor.getByText('No settings published yet').waitFor();
   await otherEditor.getByText('No settings published yet').waitFor();
   const menuFrame = projector.frameLocator('#projector-menu');
   await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
+  for (const [page, selector] of [[projector, '#projector-menu'], [editor, '#preview-menu']]) {
+    const frame = page.frameLocator(selector);
+    await frame.locator('body[data-origin-available="true"]').waitFor();
+    assert.match(await page.locator(selector).getAttribute('allow'), /autoplay/);
+    await frame.frameLocator('iframe[title="Embedded video"]').locator('video').evaluate(video => {
+      if (!video.paused && video.currentTime > 0) return;
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Embedded video did not autoplay')), 5000);
+        video.addEventListener('timeupdate', () => { clearTimeout(timeout); resolve(); }, { once: true });
+      });
+    });
+  }
   assert.equal(await projector.locator('button, input, select, a').count(), 0);
   const size = await projector.locator('#stage').boundingBox();
   assert.ok(Math.abs(size.width / size.height - 4 / 3) < 0.005);
@@ -112,10 +148,10 @@ try {
   await editor.getByRole('button', { name: 'Test outbound' }).click();
   assert.equal(await editor.locator('.plane-shadow.reverse').count(), 1);
   assert.equal(await editor.locator('.airline-badge').textContent(), 'VA');
-  const live = editor.getByRole('checkbox', { name: 'Enable tracking' });
+  const live = editor.getByRole('checkbox', { name: 'Show live flights' });
   await live.check();
   assert.equal((await (await editor.request.get(origin + '/api/settings')).json()).revision, 0);
-  await otherEditor.getByRole('checkbox', { name: 'Enable tracking' }).check();
+  await otherEditor.getByRole('checkbox', { name: 'Show live flights' }).check();
   const otherOpacity = otherEditor.locator('[data-setting="opacity"]');
   await otherOpacity.press('ArrowLeft');
   const buildTime = await editor.locator('#site-updated').getAttribute('datetime');
@@ -168,7 +204,19 @@ try {
     el.getAnimations()[0].effect.getKeyframes().map(frame => frame.transform)), ['translateX(0px)', 'translateX(0px)']);
   assert.equal(await projector.evaluate(() =>
     window.overheadDiagnostics.entries().filter(entry => entry.reason === 'displayed').length), 1);
-  assert.equal(await projector.evaluate(() => localStorage.getItem('overhead-sample-diagnostics')), null);
+  await projector.clock.runFor(10000);
+  const logs = await projector.evaluate(() => JSON.parse(localStorage.getItem('overhead-sample-flight-log')));
+  assert.ok(logs.some(entry => entry.reason === 'displayed'));
+  assert.ok(logs.every(entry => !('hex' in entry) && !('callsign' in entry)));
+  const logEditor = await projector.context().newPage();
+  await logEditor.goto(origin + '/control');
+  await logEditor.getByText('Troubleshooting', { exact: true }).click();
+  const downloadPromise = logEditor.waitForEvent('download');
+  await logEditor.getByRole('button', { name: 'Download flight log' }).click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), 'overhead-flight-log.json');
+  await logEditor.close();
+  await projector.bringToFront();
   const lookupsAfterPass = routeLookups;
   await projector.clock.runFor(31000);
   assert.equal(routeLookups, lookupsAfterPass);
@@ -238,9 +286,12 @@ try {
   const menuUrl = otherEditor.getByLabel('Menu URL');
   assert.equal(await menuUrl.inputValue(), defaultMenu);
   await menuUrl.fill('http://menu.example/drinks');
-  await otherEditor.getByText('Enter an HTTPS URL without sign-in details.').waitFor();
+  await otherEditor.getByText('Enter an HTTPS URL on a different site without sign-in details.').waitFor();
   assert.equal(await otherPublish.isDisabled(), true);
   await menuUrl.fill(replacementMenu);
+  await menuUrl.press('Tab');
+  await otherEditor.frameLocator('#preview-menu').getByRole('heading', { name: 'Replacement menu' }).waitFor();
+  await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
   await otherPublish.click();
   await otherEditor.getByText('Settings published.', { exact: true }).waitFor();
   await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
@@ -254,7 +305,27 @@ try {
   await menuFrame.getByRole('heading', { name: 'Sample Cargo menu' }).waitFor();
   assert.deepEqual(errors, []);
 
-  console.log('Verified menu defaults and changes, publishing and recovery, both data sources, flight labels, and font selection.');
+  const legacyProjector = await browser.newPage();
+  await legacyProjector.addInitScript(() => {
+    if (location.pathname === '/sample') localStorage.setItem('overhead-sample-diagnostics', '[{"hex":"abc123"}]');
+  });
+  await legacyProjector.route(defaultMenu, route => route.fulfill({ contentType: 'text/html', body: '<h1>Menu</h1>' }));
+  await legacyProjector.route('**/api/aircraft?provider=flyitalyadsb', route => route.fulfill({ status: 503 }));
+  await legacyProjector.clock.install();
+  await legacyProjector.goto(origin + '/sample?diagnostics=1');
+  await legacyProjector.locator('#projector-menu').waitFor();
+  await legacyProjector.clock.runFor(12000);
+  const legacy = await legacyProjector.evaluate(() => ({
+    events: window.overheadDiagnostics.entries().length,
+    oldLog: localStorage.getItem('overhead-sample-diagnostics'),
+    newLog: localStorage.getItem('overhead-sample-flight-log')
+  }));
+  assert.ok(legacy.events > 0);
+  assert.equal(legacy.oldLog, null);
+  assert.equal(legacy.newLog, null);
+  await legacyProjector.close();
+
+  console.log('Verified home links, nested video autoplay in both menus, local flight logging, publishing, and both flight providers.');
 } finally {
   await browser.close();
 }

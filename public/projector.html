@@ -10,7 +10,9 @@
     <main class="projection" aria-label="Sample Coffee menu and flight display">
       <div class="stage" id="stage">
         <iframe class="projector-menu" id="projector-menu" title="Projector menu"
-          tabindex="-1" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+          tabindex="-1" sandbox="allow-scripts allow-same-origin"
+          allow="autoplay; encrypted-media; fullscreen"
+          referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <div class="flyover" id="flyover" hidden></div>
         <small class="attribution" id="attribution" hidden></small>
       </div>

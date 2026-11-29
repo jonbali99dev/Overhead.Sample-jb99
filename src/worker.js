@@ -47,10 +47,11 @@ export default {
           apiKey: env.ADSB_LOL_API_KEY, useStandingRoutes: env.ADSBDB_FALLBACK === 'true'
         }));
       case '/':
-        return Response.redirect(new URL('/sample', url), 302);
       case '/control':
+      case '/controls':
       case '/sample': {
-        const file = url.pathname === '/control' ? '/control.html' : '/projector.html';
+        const file = url.pathname === '/' ? '/index.html' :
+          url.pathname === '/sample' ? '/projector.html' : '/control.html';
         return env.ASSETS.fetch(new Request(new URL(file, url), request));
       }
       default:
