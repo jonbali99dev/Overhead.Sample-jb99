@@ -37,6 +37,18 @@ const optionSettings = {
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const flightTimeFormat = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+const validFlightTime = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+export function withinFlightHours({ flightStart, flightEnd }, now = Date.now()) {
+  const time = flightTimeFormat.format(now);
+  if (flightStart === flightEnd) return true;
+  if (flightStart < flightEnd) return time >= flightStart && time < flightEnd;
+  return time >= flightStart || time < flightEnd;
+}
+
 export const menuUrlMaxLength = 2048;
 
 export function normalizeMenuUrl(value, excludedOrigin) {
@@ -61,6 +73,8 @@ export const defaults = Object.freeze({
   fontFamily: 'auto',
   planeSizes: Object.freeze({}),
   aircraftSizes: Object.freeze({}),
+  flightStart: '05:00',
+  flightEnd: '15:00',
   live: true
 });
 
@@ -85,6 +99,9 @@ export function cleanConfig(raw = {}, excludedMenuOrigin) {
   for (const [key, options] of Object.entries(optionSettings)) {
     if (options.includes(raw[key])) settings[key] = raw[key];
   }
+  for (const key of ['flightStart', 'flightEnd']) {
+    if (validFlightTime(raw[key])) settings[key] = raw[key];
+  }
   if (typeof raw.live === 'boolean') settings.live = raw.live;
   return settings;
 }
@@ -92,6 +109,7 @@ export function cleanConfig(raw = {}, excludedMenuOrigin) {
 export function validSettings(settings) {
   if (!isObject(settings)) return false;
   return Object.entries(settings).every(([key, value]) => {
+    if (key === 'flightStart' || key === 'flightEnd') return validFlightTime(value);
     if (key === 'menuUrl') return Boolean(normalizeMenuUrl(value));
     if (Object.hasOwn(numericSettings, key)) return inRange(value, ...numericSettings[key]);
     if (Object.hasOwn(venue, key)) return value === venue[key];

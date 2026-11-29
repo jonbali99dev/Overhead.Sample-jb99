@@ -1,4 +1,4 @@
-import { cleanConfig } from './config.js';
+import { cleanConfig, withinFlightHours } from './config.js';
 import { createFlyover } from './flyover.js';
 import { clearFeedDiagnostic, recordTracking } from './diagnostics.js';
 import { loadSettings, readCached } from './settings-client.js';
@@ -21,6 +21,7 @@ let feed = [];
 let feedTime = 0;
 let feedDelay;
 let evaluateTimer;
+let trackingActive = false;
 let feedRequest;
 let feedFailures = 0;
 const quotaUntil = new Map();
@@ -57,6 +58,7 @@ function retryDelay(header) {
 }
 
 async function pollFlightFeed() {
+  if (!withinFlightHours(config)) return;
   const provider = config.flightProvider;
   const remaining = (quotaUntil.get(provider) ?? 0) - Date.now();
   if (remaining > 0) {
@@ -135,16 +137,34 @@ function evaluateFlights() {
 function startFlightTracking() {
   stopFlightTracking();
   if (!settingsLoaded || !config.live || document.hidden) return;
-  feedFailures = 0;
-  pollFlightFeed();
-  evaluateTimer = setInterval(evaluateFlights, 1000);
+  updateFlightTracking();
+  evaluateTimer = setInterval(updateFlightTracking, 1000);
+}
+
+function updateFlightTracking() {
+  const duringHours = withinFlightHours(config);
+  if (duringHours !== trackingActive) {
+    trackingActive = duringHours;
+    if (duringHours) {
+      feedFailures = 0;
+      pollFlightFeed();
+    } else {
+      stopFlightFeed();
+    }
+  }
+  if (trackingActive) evaluateFlights();
 }
 
 function stopFlightTracking() {
+  clearInterval(evaluateTimer);
+  trackingActive = false;
+  stopFlightFeed();
+}
+
+function stopFlightFeed() {
   feedRequest?.abort();
   feedRequest = null;
   clearTimeout(feedDelay);
-  clearInterval(evaluateTimer);
   feed = [];
   feedTime = 0;
 }

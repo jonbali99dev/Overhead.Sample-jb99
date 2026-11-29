@@ -173,6 +173,13 @@
           <details class="settings-block">
             <summary>Flights</summary>
             <div class="settings-content">
+              <label>Active from (Sydney time)
+                <input data-setting="flightStart" type="time" required />
+              </label>
+              <label>Active until (Sydney time)
+                <input data-setting="flightEnd" type="time" required />
+              </label>
+              <p>Set both times the same for all-day tracking.</p>
               <label>Flight data source
                 <select data-setting="flightProvider">
                   <option value="adsb.lol">adsb.lol</option>
