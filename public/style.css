@@ -239,21 +239,20 @@ button:disabled {
   font-weight: 600;
 }
 .publication {
-  position: absolute;
-  inset-block-start: calc(100% + 0.5rem);
-  inset-inline-end: var(--gutter);
+  grid-column: 1 / -1;
+  justify-self: end;
   display: grid;
   gap: 0.5rem;
-  max-width: min(24rem, calc(100% - 2 * var(--gutter)));
-  pointer-events: none;
+  max-width: min(24rem, 100%);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--divider);
+  border-radius: 0.625rem 0.125rem 0.625rem 0.625rem;
+  background: var(--paper);
 }
-.publication:has(#publish-status:not(:empty)) {
-  padding: 0.625rem 0.875rem;
-  border: var(--line) solid var(--outline);
-  background: var(--surface);
-  box-shadow: 3px 3px var(--outline);
+.publication:not(:has(#publish-status:not(:empty), #retry-settings:not([hidden]), #conflict:not([hidden]))) {
+  display: none;
 }
-.publication:has(#retry-settings:not([hidden]), #conflict:not([hidden])) {
+#retry-settings:not([hidden]), #conflict:not([hidden])) {
   pointer-events: auto;
 }
 #retry-settings {
