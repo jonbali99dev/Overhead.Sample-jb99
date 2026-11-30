@@ -1,3 +1,4 @@
+import { normalizeRoute, normalizeObservedRoute } from '../lib/routes.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aircraftResponse } from '../src/aircraft.js';
@@ -87,7 +88,9 @@ test('FlyItalyADSB uses its own key and normalizes aircraft and observed routes'
       { hex: 'abc123', flight: 'QFA412 ', seen_pos: 0.3, route: {
         origin: 'Melbourne', originCode: 'MEL', destination: 'Sydney', destinationCode: 'SYD', estimated: true
       } },
-      { hex: 'def456' }
+      { hex: 'def456', route: {
+        origin: 'YMML', originCode: 'YMML', destination: 'YBBN', destinationCode: 'YBBN', estimated: true
+      } }
     ]
   });
 });
@@ -106,4 +109,14 @@ test('FlyItalyADSB monthly limits use the documented reset date', async () => {
     Response.json({ resets: resets.toISOString() }, { status: 429 }), 'fly-key', 'flyitalyadsb');
   assert.equal(response.status, 429);
   assert.equal(response.headers.get('Retry-After'), resets.toUTCString());
+});
+
+test('route providers retain a known endpoint and fall back to its airport code', () => {
+  assert.deepEqual(normalizeRoute({
+    plausible: true, airport_codes: '-NZAA', _airports: [null, { icao: 'NZAA' }]
+  }), { destination: 'NZAA', destinationCode: 'NZAA', estimated: true });
+  assert.deepEqual(normalizeObservedRoute({
+    source: 'observed', from_iata: 'BNE'
+  }), { origin: 'Brisbane', originCode: 'BNE', estimated: true });
+  assert.equal(normalizeRoute({ plausible: false, airport_codes: 'BNE-SYD' }), null);
 });

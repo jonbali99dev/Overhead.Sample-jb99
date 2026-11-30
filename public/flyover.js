@@ -209,9 +209,10 @@ export function createFlyover(stage, { onMissingRoute = () => {} } = {}) {
       company.textContent = "Aircraft overhead";
     }
     const heading = document.createElement("h2");
-    heading.textContent = route
-      ? `${route.origin} → ${route.destination}`
-      : callsign;
+    const { origin, destination } = route ?? {};
+    heading.textContent = origin && destination
+      ? `${origin} → ${destination}`
+      : origin ? `From ${origin}` : destination ? `To ${destination}` : callsign;
     const details = document.createElement("div");
     details.className = "flight-details";
     label.replaceChildren(company, heading, details);
